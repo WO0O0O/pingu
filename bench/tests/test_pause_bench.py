@@ -1,5 +1,6 @@
 """Tests for the pause kit. They use fake_claude.py, so they cost nothing."""
 import contextlib
+import hashlib
 import io
 import os
 import pathlib
@@ -59,7 +60,7 @@ class KitTests(unittest.TestCase):
             self.assertAlmostEqual(r["build_usd"], 0.3)
             self.assertAlmostEqual(r["spent_usd"], r["build_usd"] + r["break_usd"])
             self.assertEqual(r["recall"], 4 if r["task"] == "discount" else 0)
-        self.assertIn("no clear win", text)
+        self.assertEqual(text.count("+50% cost, resume wins"), 2)
         self.assertTrue(all("--safe-mode" in c and "--tools" in c for c in self.calls()))
 
     def test_finished_runs_are_skipped(self):
@@ -117,6 +118,64 @@ class KitTests(unittest.TestCase):
         self.go("--approved", "--max-total-usd", "50", "--limit", "1")
         text, _ = self.go("--report", "--model", "claude-opus-5-6")
         self.assertIn("finished and scored: 0", text)
+
+    def test_files_suite_end_to_end(self):
+        text, rows = self.go("--suite", "files", "--approved", "--max-total-usd", "50")
+        self.assertEqual([(r["status"], r["fixed"], r["recall"]) for r in rows], [("ok", True, 5)] * 12)
+        self.assertEqual({r["task"] for r in rows}, {"few", "all"})
+        self.assertEqual({(r["task"], r["reread"], r["carried"]) for r in rows}, {("few", 3, 0), ("all", 12, 0)})
+        self.assertIn("needs 3 of the 12 old files", text)
+        # Fake calls all cost 0.10, so a third call makes both alternatives 50% dearer.
+        self.assertEqual(text.count("+50% cost, resume wins"), 4)
+
+    def test_note_that_holds_the_answers_is_not_a_win_or_loss(self):
+        text, rows = self.go("--suite", "files", "--approved", "--max-total-usd", "50", mode="leaky")
+        self.assertEqual({(r["arm"], r["carried"]) for r in rows if r["task"] == "all"},
+                         {("resume", 0), ("compact", 12), ("handover", 12)})
+        self.assertEqual(text.count("+50% cost, not a fair test"), 4)
+
+    def test_missing_summary_fails_the_files_suite(self):
+        _, rows = self.go("--suite", "files", "--approved", "--max-total-usd", "50", mode="nosummary")
+        self.assertEqual({r.get("reason") for r in rows if r["arm"] == "compact"}, {"no compaction summary to check"})
+
+    def test_broken_session_line_is_skipped(self):
+        _, rows = self.go("--suite", "files", "--approved", "--max-total-usd", "50", mode="badline")
+        self.assertEqual([r["status"] for r in rows], ["ok"] * 12)
+
+
+class FilesTaskTests(unittest.TestCase):
+    def test_no_verdicts_when_one_arm_is_missing_anywhere(self):
+        rows = [dict(row(arm, 1.0), task=t, reread=0, carried=0) for t in ("few", "all") for arm in pb.ARMS for _ in (1, 2)
+                if (t, arm) != ("all", "compact")]
+        text = "\n".join(pb.report(rows, "files"))
+        self.assertEqual(len(rows), 10)
+        self.assertIn("NOT VALID", text)
+        self.assertNotIn("vs resume", text)
+
+    def test_carried_values_in_seconds_or_milliseconds(self):
+        b = pb.retry_budgets()
+        task = pb.TASKS["few"]
+        self.assertEqual(pb.carried("a %d, b %d000, c 1%d" % (b[2], b[7], b[11]), task), 2)
+
+    def test_constant_is_once_in_the_middle_of_each_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            pb.build_repo(pathlib.Path(d), pb.TASKS["all"])
+            for i, want in pb.retry_budgets().items():
+                text = (pathlib.Path(d) / ("service_%02d.py" % i)).read_text()
+                self.assertEqual(text.count("RETRY_BUDGET_SECONDS = %d\n" % want), 1)
+                self.assertEqual(text.count("_SECONDS = "), 12)
+                self.assertTrue(0.1 < text.index("RETRY_BUDGET") / len(text) < 0.9)
+
+    def test_cap_matters_in_both_tasks(self):
+        b = pb.retry_budgets()
+        for services in ([2, 7, 11], range(1, 13)):
+            self.assertTrue(any(b[i] > 750 for i in services) and any(b[i] < 750 for i in services))
+
+    def test_light_suite_files_are_unchanged(self):
+        with tempfile.TemporaryDirectory() as d:
+            pb.build_repo(pathlib.Path(d), pb.TASKS["retry"])
+            data = b"".join(p.read_bytes() for p in sorted(pathlib.Path(d).glob("service_*.py")))
+        self.assertEqual(hashlib.sha256(data).hexdigest()[:16], "4c34723dfcaa4717")
 
 
 class ScoringTests(unittest.TestCase):

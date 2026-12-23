@@ -1,11 +1,14 @@
-"""Pause test: resume, compact first, or hand over to a new session? See docs/pause-test-plan.md.
+"""Pause test: resume, compact first, or hand over to a new session?
+
+Two suites. `light`: the work after the break does not need the old files (docs/pause-test-plan.md).
+`files`: it needs 3 or all 12 of them (docs/files-test-plan.md). Choose with --suite.
 
     python3 pause_bench.py                                     # print the plan and estimate, no calls
     python3 pause_bench.py --approved --max-total-usd 10       # run it (uses your Claude plan)
     python3 pause_bench.py --report                            # score the saved results
 
 Finished runs are skipped, so the same command carries on after an interruption.
-Results hold numbers only and stay in ./runs (gitignored).
+Results hold numbers only and stay in ./runs (gitignored). Each suite has its own folder and budget.
 """
 import argparse
 import json
@@ -63,6 +66,35 @@ TASKS = {
     },
 }
 
+CARRY_LIMIT = 0.25      # above this share, a note or summary held the answers, so the files were not needed
+SETTINGS = ("RETRY_BUDGET POLL_INTERVAL DRAIN_WINDOW LEASE_TIME WARMUP_DELAY FLUSH_PERIOD IDLE_CUTOFF PROBE_SPACING "
+            "BACKFILL_WAIT HANDSHAKE_LIMIT REBALANCE_GAP SNAPSHOT_AGE").split()
+FILES_FACTS = ("Rules for this project. When we record settings, each key is the service number with the prefix SVC-, "
+               "like SVC-02. Durations are stored in milliseconds. No stored duration is above 750000: use 750000 instead. "
+               "The reviewer is Tanaka. The staging port is 9071. The home region is ap-west-2.")
+FILES_ASK = {"duration_unit_full_word": "milliseconds", "largest_stored_duration": "750000", "reviewer": "tanaka",
+             "staging_port": "9071", "home_region": "ap-west-2"}
+
+
+def retry_budgets():
+    """The value the work needs from each service file, in seconds. Some are above the 750 second cap."""
+    rng = random.Random(SEED + 1)
+    return {i: rng.randint(100, 999) for i in range(1, FILES + 1)}
+
+
+def files_task(services):
+    want = {"SVC-%02d" % i: min(retry_budgets()[i] * 1000, 750000) for i in services}
+    names = ", ".join("service_%02d.py" % i for i in services)
+    return {"file": "budgets.py", "code": "BUDGETS = {}\n", "facts": FILES_FACTS, "ask": FILES_ASK, "reads": len(services), "services": list(services),
+            "fix": "Fill in BUDGETS in budgets.py for these files: %s. Each one sets RETRY_BUDGET_SECONDS once. "
+                   "Follow the project rules I gave you earlier. Edit only budgets.py. Do not ask questions." % names,
+            "check": "assert m.BUDGETS == %r\n" % want}
+
+
+TASKS["few"] = files_task([2, 7, 11])
+TASKS["all"] = files_task(range(1, FILES + 1))
+SUITES = {"light": ("discount", "retry"), "files": ("few", "all")}
+
 
 class RunFailed(Exception):
     pass
@@ -86,6 +118,11 @@ def build_repo(folder, task, seed=SEED):
             out.append("\ndef %s_%s_%d(rows, limit=%d):\n    kept = [r for r in rows if r.get(%r, 0) > %d]\n"
                        "    return sorted(kept, key=lambda r: r[%r])[:limit]\n"
                        % (a, b, k, rng.randint(5, 900), a, rng.randint(1, 9999), b))
+        if "reads" in task:     # separate generator, so the light suite's files never change
+            more = random.Random(seed + 100 + i)     # a dozen settings, so the one we ask for does not stand out
+            for name in more.sample(SETTINGS, len(SETTINGS)):
+                value = retry_budgets()[i] if name == "RETRY_BUDGET" else more.randint(100, 999)
+                out.insert(more.randint(len(out) // 5, 4 * len(out) // 5), "\n%s_SECONDS = %d\n" % (name, value))
         (folder / ("service_%02d.py" % i)).write_text("".join(out), encoding="utf-8")
 
 
@@ -96,20 +133,21 @@ def context_prompts(task):
     return [task["facts"] + "\n\n" + read(1, 4), read(5, 8), read(9, 12)]
 
 
-def run_list():
-    runs = [(t, a, r) for t in sorted(TASKS) for a in ARMS for r in range(1, REPEATS + 1)]
+def run_list(suite="light"):
+    runs = [(t, a, r) for t in sorted(SUITES[suite]) for a in ARMS for r in range(1, REPEATS + 1)]
     random.Random(SEED).shuffle(runs)
     return runs
 
 
-def estimate(model=MODEL):
-    """Rough USD per run. Assumes a 12k-token base prompt, 60k of files, 5 requests for the fix."""
-    _, p = ca.rates_for(model, 70000)
-    before = 72000 * p[1] + 6 * 40000 * p[3] + 3000 * p[4]
-    after = {"resume": 72000 * p[1] + 6 * 72000 * p[3] + 3000 * p[4],
-             "compact": 72000 * p[3] + 32000 * p[1] + 6 * 20000 * p[3] + 6000 * p[4],
-             "handover": 2 * 72000 * p[3] + 20000 * p[1] + 7 * 18000 * p[3] + 5000 * p[4]}
-    return {a: (before + v) / 1e6 for a, v in after.items()}
+def estimate(name, arm, model=MODEL):
+    """Rough USD for one run. Token counts come from the first pilot; each file is about 9,000 tokens."""
+    _, p = ca.rates_for(model, 110000)
+    build = 110000 * p[1] + 240000 * p[3] + 1900 * p[4]
+    after = {"resume": 109000 * p[1] + 450000 * p[3],
+             "compact": 37000 * p[1] + 130000 * p[3] + 1700 * p[4],
+             "handover": 6000 * p[1] + 130000 * p[3] + 2000 * p[4]}[arm]
+    again = 0 if arm == "resume" else TASKS[name].get("reads", 0) * 9000
+    return (build + after + again * p[1] + 3 * again * p[3]) / 1e6
 
 
 # ------------------------------------------------------------------ one run
@@ -179,6 +217,30 @@ def score_fix(folder, task):
         return False
 
 
+def carried(text, task):
+    """How many of the needed values a note or summary already holds."""
+    return sum(bool(re.search(r"(?<!\d)%d(?:000)?(?!\d)" % retry_budgets()[i], text)) for i in task["services"])
+
+
+def look_back(root, sids, since, task):
+    """(needed files read after the break, text of the last compaction summary) from the session files."""
+    names, seen, summary = {"service_%02d.py" % i for i in task["services"]}, set(), ""
+    for sid in sids:
+        for path in pathlib.Path(root).glob("*/%s.jsonl" % sid):
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    o = json.loads(line)
+                except ValueError:
+                    continue
+                content = (o.get("message") or {}).get("content")
+                if o.get("isCompactSummary"):
+                    summary = content if isinstance(content, str) else json.dumps(content)
+                elif o.get("type") == "assistant" and isinstance(content, list) and (ca._secs(o.get("timestamp")) or 0) > since:
+                    seen |= {pathlib.Path(b["input"].get("file_path", "")).name for b in content
+                             if b.get("type") == "tool_use" and b.get("name") == "Read"}
+    return len(names & seen), summary
+
+
 def score_recall(text, want):
     found = re.search(r"\{.*\}", text, re.S)
     try:
@@ -186,7 +248,7 @@ def score_recall(text, want):
     except ValueError:
         got = {}
     def right(answer, v):
-        answer = str(answer).lower()
+        answer = re.sub(r"(?<=\d),(?=\d{3})", "", str(answer).lower())
         return re.findall(r"\d+", answer) == [v] if v.isdigit() else v in re.findall(r"[a-z0-9-]+", answer)
     return sum(right(got.get(k, ""), v) for k, v in want.items())
 
@@ -201,9 +263,12 @@ def one_run(claude, a, name, arm):
         prep = 0.0
         if arm == "compact":
             prep = claude.ask("/compact " + KEEP, folder, sid, new=False)[1]
-            bounds = transcript(a.projects_root, [sid])["bounds"]
+            col = transcript(a.projects_root, [sid])
+            bounds = col["bounds"]
             if not bounds:
                 raise RunFailed("no compaction marker")
+            if "reads" in task and not col["summaries"]:
+                raise RunFailed("no compaction summary to check")
             # The summary call has to read the whole context, so it cannot cost less than that.
             if not bounds[-1]["pre"] or prep < 0.5 * bounds[-1]["pre"] * ca.rates_for(a.model, bounds[-1]["pre"])[1][3] / 1e6:
                 raise RunFailed("compaction cost looks unreported")
@@ -212,19 +277,26 @@ def one_run(claude, a, name, arm):
                               folder, sid, new=False)[1]
             if not (folder / "HANDOVER.md").is_file():
                 raise RunFailed("no handover file")
+        note = (folder / "HANDOVER.md").read_text(encoding="utf-8") if arm == "handover" else ""
+        left = time.time()
         time.sleep(a.pause)
         fix = task["fix"]
         if arm == "handover":
             sid = str(uuid.uuid4())
             sids.append(sid)
-            fix = "Read HANDOVER.md first. " + fix.replace("I gave you earlier", "in it")
+            where = "in HANDOVER.md" if "reads" in task else "in it"
+            fix = "Read HANDOVER.md first. " + fix.replace("I gave you earlier", where)
         after = claude.ask(fix, folder, sid, new=(arm == "handover"))[1]
         text, cost = claude.ask("Answer from what you know, without reading files. Reply with only a JSON object with "
                                 "these keys and short string values: " + ", ".join(task["ask"]),
                                 folder, sid, new=False)
         col = transcript(a.projects_root, sids)
         logged = sum(ca.price_turn(t) or 0 for t in col["turns"].values())
-        return {"build_usd": build, "prep_usd": prep, "after_usd": after + cost,
+        extra = {}
+        if "reads" in task:
+            reread, summary = look_back(a.projects_root, sids, left, task)
+            extra = {"reread": reread, "carried": carried(note or summary, task)}
+        return {**extra, "build_usd": build, "prep_usd": prep, "after_usd": after + cost,
                 "break_usd": prep + after + cost, "transcript_usd": logged,
                 "fixed": score_fix(folder, task), "recall": score_recall(text, task["ask"])}
 
@@ -234,62 +306,89 @@ def load(path):
     return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()] if path.is_file() else []
 
 
-def report(rows):
-    ok = [r for r in rows if r["status"] == "ok"]
-    lines, stats = ["finished and scored: %d of %d planned" % (len(ok), len(run_list()))], {}
+def compare(rows):
+    """Score one group of finished runs. Returns lines; empty verdicts if an arm is missing."""
+    lines, stats = [], {}
     for arm in ARMS:
-        g = [r for r in ok if r["arm"] == arm]
+        g = [r for r in rows if r["arm"] == arm]
         if g:
             stats[arm] = (statistics.median(r["break_usd"] for r in g), sum(r["fixed"] for r in g) / len(g),
                           statistics.mean(r["recall"] for r in g))
             lines.append("%-9s n=%d  median break cost $%.3f  fixed %d of %d  mean recall %.1f of 5"
                          % (arm, len(g), stats[arm][0], sum(r["fixed"] for r in g), len(g), stats[arm][2]))
+            if "reread" in g[0]:
+                lines[-1] += "  needed files read again %.1f, answers carried over %.1f" % (
+                    statistics.mean(r["reread"] for r in g), statistics.mean(r["carried"] for r in g))
+    if len(stats) < len(ARMS):
+        return lines, []
+    base, verdicts = stats["resume"], []
+    for arm in ARMS[1:]:
+        s = stats[arm]
+        held = [r["carried"] / TASKS[r["task"]]["reads"] for r in rows if r["arm"] == arm and "carried" in r]
+        if held and statistics.mean(held) > CARRY_LIMIT:
+            word = "not a fair test, the answers were carried over"
+        elif s[0] <= base[0] * (1 - WIN) and s[1] >= base[1] and s[2] >= base[2] - RECALL_SLACK:
+            word = "beats resume"
+        elif s[0] >= base[0] * (1 + WIN) and base[1] >= s[1] and base[2] >= s[2] - RECALL_SLACK:
+            word = "resume wins"
+        else:
+            word = "no clear win"
+        verdicts.append("%s vs resume: %+.0f%% cost, %s" % (arm, 100 * (s[0] / base[0] - 1), word))
+    return lines, verdicts
+
+
+def report(rows, suite="light"):
+    ok = [r for r in rows if r["status"] == "ok" and r["task"] in SUITES[suite]]
+    lines = ["finished and scored: %d of %d planned" % (len(ok), len(run_list(suite)))]
     # The compact arm is left out: its summary call is never in the transcript.
     odd = sum(abs(r["transcript_usd"] / (r["build_usd"] + r["break_usd"]) - 1) > COST_GAP
               for r in ok if r["arm"] != "compact")
     if odd:
         lines.append("WARNING: reported and transcript cost differ by over %.0f%% in %d runs. Check before you "
                      "trust the result." % (100 * COST_GAP, odd))
-    if len(ok) < MIN_VALID or len(stats) < len(ARMS):
+    # The two light tasks are the same kind of work, so they are pooled. The files tasks are not.
+    groups = [SUITES[suite]] if suite == "light" else [(t,) for t in SUITES[suite]]
+    scored = [compare([r for r in ok if r["task"] in g]) for g in groups]
+    valid = len(ok) >= MIN_VALID and all(verdicts for _, verdicts in scored)
+    for g, (table, verdicts) in zip(groups, scored):
+        if len(groups) > 1:
+            lines.append("-- %s: needs %d of the %d old files" % (g[0], TASKS[g[0]]["reads"], FILES))
+        lines += table + (verdicts if valid else [])
+    if not valid:
         return lines + ["verdict: PILOT NOT VALID (needs %d finished runs and all arms)" % MIN_VALID]
-    base = stats["resume"]
-    for arm in ARMS[1:]:
-        s = stats[arm]
-        win = s[0] <= base[0] * (1 - WIN) and s[1] >= base[1] and s[2] >= base[2] - RECALL_SLACK
-        lines.append("%s vs resume: %+.0f%% cost, %s" % (arm, 100 * (s[0] / base[0] - 1),
-                                                         "beats resume" if win else "no clear win"))
-    return lines + ["exploratory: small sample, see docs/pause-test-plan.md"]
+    return lines + ["exploratory: small sample, see docs/%s-test-plan.md" % ("pause" if suite == "light" else "files")]
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--suite", choices=sorted(SUITES), default="light")
     ap.add_argument("--approved", action="store_true", help="make real Claude calls")
     ap.add_argument("--report", action="store_true", help="score saved results and exit")
     ap.add_argument("--max-total-usd", type=float, help="stop before the next command past this total")
     ap.add_argument("--limit", type=int, help="run at most this many runs now")
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--pause", type=float, default=PAUSE_S, help="seconds; only change it to test the kit")
-    ap.add_argument("--out", type=pathlib.Path, default=HERE / "runs")
+    ap.add_argument("--out", type=pathlib.Path, help="results folder")
     ap.add_argument("--claude-bin", default="claude")
     ap.add_argument("--projects-root", default=os.path.expanduser("~/.claude/projects"))
     a = ap.parse_args(argv)
     if ca.price_key(a.model) is None:
         ap.error("no prices for this model; add it to analyzer/compaction_analyzer.py")
+    a.out = a.out or (HERE / "runs" if a.suite == "light" else HERE / "runs" / a.suite)
     saved = a.out / "results.jsonl"
     def results():     # never mix models or pause lengths
         return [r for r in load(saved) if (r["model"], r["pause_s"]) == (a.model, a.pause)]
     rows = results()
     if a.report:
-        print("\n".join(report(rows)))
+        print("\n".join(report(rows, a.suite)))
         return 0
     done = {(r["task"], r["arm"], r["repeat"]) for r in rows if r["status"] == "ok"}
-    todo = [r for r in run_list() if r not in done][:a.limit]
-    est = estimate(a.model)
+    todo = [r for r in run_list(a.suite) if r not in done][:a.limit]
     print("%d runs to do on %s, about $%.2f at list price, at least %.0f minutes of waiting"
-          % (len(todo), a.model, sum(est[r[1]] for r in todo), len(todo) * a.pause / 60))
+          % (len(todo), a.model, sum(estimate(t, arm, a.model) for t, arm, _ in todo), len(todo) * a.pause / 60))
     if not a.approved:
         for t, arm, n in todo:
-            print("  %-9s %-9s repeat %d  about $%.2f" % (t, arm, n, est[arm]))
+            print("  %-9s %-9s repeat %d  about $%.2f" % (t, arm, n, estimate(t, arm, a.model)))
         print("Plan only. Nothing was run. Add --approved and --max-total-usd to run it.")
         return 0
     if a.max_total_usd is None or not 0 < a.max_total_usd < float("inf"):
@@ -315,7 +414,7 @@ def main(argv=None):
         if stop or failures == 2:
             print("Stopped: %s" % ("budget reached" if stop else "two failures in a row"))
             break
-    print("\n".join(report(results())))
+    print("\n".join(report(results(), a.suite)))
     return 0
 
 
