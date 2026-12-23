@@ -1,35 +1,69 @@
-# pingu
+<p align="center">
+  <img src="assets/logo.svg" width="128" alt="pingu logo: a penguin whose face is a terminal prompt">
+</p>
 
-**Taking a break from a big Claude Code session? Coming back can cost more than the work you came back to do.**
+<h1 align="center">pingu</h1>
 
-Claude Code keeps your conversation in a cache so that each turn is cheap. The cache expires, after an hour by default on a subscription. Your next message then loads the whole conversation again at the full write price.
+<p align="center"><strong>Your lunch break has a price. We measured it.</strong></p>
 
-We tested three ways to handle the break, on the same tasks:
+<p align="center">
+  <a href="https://github.com/WO0O0O/pingu/actions/workflows/tests.yml"><img src="https://github.com/WO0O0O/pingu/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-5CC8FF" alt="Python 3.11 or later">
+  <img src="https://img.shields.io/badge/dependencies-0-5CC8FF" alt="No dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-5CC8FF" alt="MIT licence"></a>
+</p>
 
-| What you do | Cost of the break | Bug fixed | Facts remembered |
-|---|---|---|---|
-| Just resume | $0.316 | 4 of 4 | 5 of 5 |
-| Run `/compact` before you leave | $0.122 (**61% less**) | 4 of 4 | 5 of 5 |
-| Get a handover note, then start a new session | $0.048 (**85% less**) | 4 of 4 | 5 of 5 |
+<p align="center">
+  <img src="assets/hero.svg" width="100%" alt="Three penguins pull ice blocks sized by cost. Resume: $0.32. Compact first: $0.12. Handover note: $0.05.">
+</p>
 
-12 runs, Claude Sonnet 5.5, sessions of about 110,000 tokens, median cost at list price. The cost covers the summary or note, a small bug fix and five recall questions. To save time we simulated the break, with a 5-minute cache and a wait of five and a half minutes.
+Claude Code keeps your conversation in a cache, which makes each turn cheap. On a subscription the cache lasts an hour by default. Come back later than that and your next message loads the whole conversation again at the full write price.
 
-**The catch:** the work after the break did not need the files Claude had read before it. If you need all of them again, reading them again could cost as much as you saved, or more. By our estimate, resuming would then have been the cheapest of the three. [Method and limits](docs/results.md).
+So we took 23 very short breaks, on purpose, and counted the money.
 
-## The habit
+## What to do before you leave
 
-Before a break of more than an hour, if you will come back to a **new piece of work**:
+| When you come back, you will need | Do this | Against resuming |
+|---|---|---|
+| None of the old files: a new piece of work | Handover note, new session | **85% cheaper** (4 runs) |
+| A few of them (3 of 12) | Handover note, new session | **45% cheaper** (1 run) |
+| All of them | **Just resume** | The note cost 21% more (2 runs) |
 
-1. Ask: `Write HANDOVER.md for a colleague who has not seen this conversation. Include every rule and fact needed to carry on this work. Keep it short.`
-2. When you come back, start a new session and say: `Read HANDOVER.md first.`
+`/compact` before you leave is the middle option: 61% cheaper than resuming for a new piece of work, but still more than twice the price of the note.
 
-If you are in the middle of something and need most of what Claude has read, just resume. We have not tested that case yet.
+Every finished run got the work right and remembered all five facts we had told it.
 
-On an API key, the cache lasts 5 minutes by default, so shorter breaks count too.
+**The note.** Before you go:
 
-## See where your own usage went
+```
+Write HANDOVER.md for a colleague who has not seen this conversation.
+Include every rule and fact needed to carry on this work. Keep it short.
+```
 
-You need Python 3.11 or later. There is nothing to install.
+When you come back, start a new session:
+
+```
+Read HANDOVER.md first.
+```
+
+On an API key the cache lasts 5 minutes by default, so a slow kettle is enough.
+
+<details>
+<summary><b>How far can you trust this?</b></summary>
+
+It is a small test, and we would rather you knew how small.
+
+- 23 finished runs in two tests, all on Claude Sonnet 5.5, in sessions of about 110,000 tokens. Costs are medians at list price.
+- We simulated the break: a 5-minute cache and a wait of five and a half minutes.
+- The tasks were easy. Nothing was answered wrong, so we cannot say which option loses quality first.
+- Claude had no search tool in the test. With search, going back to a few files should be cheaper than we measured.
+- We fixed the rules for winning before we saw any results, and we publish what did not fit. With 3 old files `/compact` came out 36% cheaper than resuming, but its summaries already held one of the three answers, so by our own rule it gets no verdict.
+
+[Every number, limit and failed run](docs/results.md).
+
+</details>
+
+## See your own number
 
 ```
 git clone https://github.com/WO0O0O/pingu.git
@@ -37,53 +71,35 @@ cd pingu
 python3 pingu.py
 ```
 
-```
-  pingu: where your Claude Code usage went
-  25 sessions, weighted by list price
+<p align="center">
+  <img src="assets/usage.svg" width="100%" alt="Output of pingu.py on one developer's sessions: 21.7% of cost was context loaded a second time.">
+</p>
 
-  Reading cached context          ░░░░░░░░░░░░░░░░░░░░░░░░  32.2%
-  Claude's output                 ░░░░░░░░░░░░░░░░░░        23.8%
-  Caching new content             ░░░░░░░░░░░░░░            19.1%
-  Again: after a pause            ▓▓▓▓▓▓▓▓▓                 12.7%
-  Again: gaps inside subagents    ▓▓▓▓                       5.1%
-  Again: switched model           ▓                          1.5%
-  Again: other                    ▓▓                         2.4%
-  Starting up, compaction, input  ░░                         3.2%
+That is one developer's real usage over ten weeks. Yours may look very different. The output is a session count and percentages, so it is safe to share. Add `--json` for every number, including dollar amounts.
 
-  ▓ Context loaded again after it was already cached: 21.7%
-```
+**It stays on your machine.** `pingu.py` reads the session files Claude Code already keeps, changes nothing and makes no network calls. It never prints prompts, code, file paths or project names. The test kit in `bench/` is separate: it makes real Claude calls, only when you add `--approved`, and it sends only its own made-up files.
 
-That is one developer's real usage: about a fifth of the cost was context loaded a second time. Yours may look very different. The output is a session count and percentages, so it is safe to share. Add `--json` for every number, including dollar amounts.
-
-## Privacy
-
-This covers `pingu.py` and everything in `analyzer/`. The test kit in `bench/` is different: it makes real Claude calls, only when you add `--approved`, and it sends only its own generated test files.
-
-- It reads your session files and never changes them.
-- It makes no network calls.
-- It outputs counts, costs and model names. It never outputs prompts, code, file paths, project names or session ids.
-
-## What is here
+## What is in here
 
 | Path | What it does |
 |---|---|
 | `pingu.py` | The summary above |
 | [`analyzer/`](analyzer/) | The code behind it, and separate scripts that check it |
-| [`bench/`](bench/) | The break test. Run it yourself for about $5 at list price |
-| [`docs/`](docs/) | Results, and the plan for each test with its decision numbers |
+| [`bench/`](bench/) | The break tests. Run one yourself for about $6 to $7 at list price |
+| [`docs/`](docs/) | Results, and the plan for each test |
 
 ## Other tools
 
 - [ccusage](https://github.com/ccusage/ccusage) shows how much you used, by day and session.
-- [ccmeter](https://github.com/vnmoorthy/ccmeter) is a fuller dashboard. It also spots cache rebuilds after idle time and estimates what they cost.
+- [ccmeter](https://github.com/vnmoorthy/ccmeter) is a fuller dashboard. It also spots cache rebuilds after idle time and estimates their cost.
 - Claude Code's own `/usage` shows the likely cause of your last cache miss.
 
-pingu does two small things: it splits your whole cost into new work and context you loaded again, and it tests which habits help, with the method in the open.
+pingu splits your cost into new work and context you loaded twice, then tests what to do about it.
 
-## Contribute
+## Prove us wrong
 
-The most useful thing you can do is try to break the result: a bigger session, another model, or work that does need the old files. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [starter tasks](docs/starter-tasks.md).
+Run the test on another model, a bigger session or a nastier task. A result that disagrees with ours is the most useful thing you can send. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or a [starter task](docs/starter-tasks.md).
 
 ## Licence
 
-MIT. This is an independent project. It is not affiliated with or endorsed by Anthropic, or by the owners of the Pingu TV series.
+MIT. The fonts in `assets/fonts` are under the SIL Open Font License. pingu is an independent project, not affiliated with or endorsed by Anthropic or the owners of the Pingu TV series. Our penguin is a different penguin.

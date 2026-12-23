@@ -18,7 +18,7 @@ Break cost is everything from the step before the break onwards: writing the sum
 
 **What this does not show:**
 
-- **It suits the alternatives.** The fix did not need the 12 files that Claude had read before the break. If your next step needs them, a compacted or new session has to read them again. Reading all 12 cost about $0.31 in these runs. Adding that would bring `handover` to about $0.36 and `compact` to about $0.43, against $0.316 for `resume`. So if you need everything again, resuming is probably cheapest. This is an estimate, not a test.
+- **It suits the alternatives.** The fix did not need the 12 files that Claude had read before the break. If your next step needs them, a compacted or new session has to read them again. Reading all 12 cost about $0.31 in these runs. Adding that would bring `handover` to about $0.36 and `compact` to about $0.43, against $0.316 for `resume`. So if you need everything again, resuming is probably cheapest. That was our estimate before we tested it: see the files test below.
 - Every run fixed the bug and scored 5 of 5, so the test was too easy to show any loss of quality. Longer sessions with more to remember could lose facts.
 - Two small tasks, one model, one size of session, four runs per arm.
 - The break was simulated: a 330-second wait with the 5-minute cache, instead of over an hour with the 1-hour cache. The 1-hour cache costs more to write (2x the input price instead of 1.25x).
@@ -26,6 +26,36 @@ Break cost is everything from the step before the break onwards: writing the sum
 **Failed attempts:** one `compact` run failed when the computer went to sleep, and was run again. One `handover` run was cut off by a time limit before it finished, and was run again. No finished run was left out.
 
 **Cost check:** the cost Claude Code reported matched the session files in every `resume` and `handover` run. For `compact`, the difference was the `/compact` call, which is not logged in the session file.
+
+## Files test: what if you need the old files after the break?
+
+Plan and decision numbers: [files-test-plan.md](files-test-plan.md). We pushed it on 23 December 2026, about a minute after the first run started and before any run had finished. Same kit, model, session size and simulated break.
+
+**Result: with 3 of the 12 old files, a handover note still wins (one run). With all 12, resuming wins.**
+
+| Task | Arm | Runs | Median break cost | Range | Against resume | Verdict by the plan |
+|---|---|---|---|---|---|---|
+| Needs 3 files | `resume` | 2 | $0.329 | $0.326 to $0.331 | | |
+| | `compact` | 2 | $0.211 | $0.206 to $0.216 | 36% less | None: not a fair test |
+| | `handover` | 1 | $0.181 | | 45% less | Beats resume |
+| Needs all 12 | `resume` | 2 | $0.336 | $0.334 to $0.338 | | |
+| | `compact` | 2 | $0.397 | $0.342 to $0.453 | 18% more | No clear win |
+| | `handover` | 2 | $0.405 | $0.391 to $0.419 | 21% more | Resume wins |
+
+All 11 finished runs filled in the table correctly and scored 5 of 5 on recall.
+
+**Why `compact` has no verdict with 3 files.** The plan says that if a note or summary already held more than a quarter of the needed values, the files were not really needed. In both runs the summary happened to hold 1 of the 3. Claude still read all 3 files again, but the rule is the rule.
+
+**Where is the crossover?** A straight line between the two `handover` results meets `resume` at about 9 of the 12 files. That is a rough guess from three runs, not a measurement.
+
+**What this does not show:**
+
+- One or two runs per arm. The win with 3 files rests on a single `handover` run. `resume wins` with 12 files is just past the 20% line.
+- Claude had no search tool, so it had to read whole files. With search, going back to a few files should cost less.
+- With all 12 files, some notes and summaries still held a few of the values: 1 and 3 of 12 for `handover`, 0 and 5 for `compact`. The averages are under the limit (17% and 21%), but one `compact` run was over it at 5 of 12. That run read only 8 files again and was the cheaper one ($0.342 against $0.453). So the alternatives look slightly better here than they should.
+- `resume` answered from memory without reading any file again. Longer sessions may not manage that.
+
+**Runs that did not finish:** 11 of 12 planned runs were scored. Two attempts failed when the Claude usage limit ran out, and both were run again. The twelfth run, a second `handover` with 3 files, was never started, because it would have gone over our budget.
 
 ## Where one developer's usage went
 

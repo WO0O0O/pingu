@@ -7,5 +7,6 @@ Good first contributions. Each is small and can be tested with made-up data.
 3. **Add a `--svg` option** to `pingu.py` that saves the summary as an image people can share.
 4. **Explain the "other" rebuilds.** About 2.5% of cost had no visible cause. Changes of effort level, tools or Claude Code version may explain some of it. Check which of these the transcript records.
 5. **Support another coding agent**, such as Codex CLI: a reader that produces the same turn records.
-6. **Make the pause test harder.** Add a task to `bench/pause_bench.py` whose fix needs the files read before the break. This is the biggest gap in the current result.
-7. **Run the pause test on another model** and open an issue with the report it prints.
+6. **Find the crossover.** The [files test](files-test-plan.md) needed 3 or 12 of the 12 old files. Add tasks to `bench/pause_bench.py` that need 6 and 9, to find where resuming becomes cheaper.
+7. **Give Claude a search tool in the files test** and see how much cheaper it gets to go back to a few files.
+8. **Run either test on another model** and open an issue with the report it prints.

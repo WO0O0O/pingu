@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="pingu logo: a penguin whose face is a terminal prompt"><style>.cur{animation:b 1.2s steps(1) infinite}@keyframes b{50%{opacity:0}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#A9E4FF"/>
+<stop offset="1" stop-color="#5CC8FF"/></linearGradient><clipPath id="c"><rect width="256" height="256" rx="58"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="256" height="256" fill="url(#g)"/>
+<path d="M-10 214c50-16 90-12 138-6s90 8 140-6v70H-10Z" fill="#E3F4FF"/>
+<g transform="translate(28 22)"><g>
+<path d="M62 196h32a8 8 0 0 1 0 16H56a8 8 0 0 1 6-16ZM106 196h32a8 8 0 0 1 6 16h-38a8 8 0 0 1 0-16Z" fill="#FFB224"/>
+<path d="M34 104C16 122 8 146 12 164c2 8 10 8 15 2l17-24ZM166 104c18 18 26 42 22 60-2 8-10 8-15 2l-17-24Z" fill="#13293D"/>
+<path d="M100 8c48 0 70 34 70 88v58c0 34-24 50-70 50s-70-16-70-50V96c0-54 22-88 70-88Z" fill="#13293D"/>
+<path d="M100 118c30 0 46 14 46 40 0 24-16 36-46 36s-46-12-46-36c0-26 16-40 46-40Z" fill="#FFFFFF"/>
+<rect x="46" y="44" width="108" height="62" rx="26" fill="#FFFFFF"/>
+<g fill="none" stroke="#13293D" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M70 62 86 75 70 88"/><path class="cur" d="M112 88H132"/></g>
+<path d="M86 98h28c5 0 7 5 4 9l-13 15c-3 3-7 3-10 0L82 107c-3-4-1-9 4-9Z" fill="#FFB224"/>
+</g></g></g></svg>
