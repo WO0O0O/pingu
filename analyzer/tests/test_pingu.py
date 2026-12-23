@@ -1,0 +1,37 @@
+"""Synthetic fixtures only. Never add real transcripts."""
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "..", "..")]
+import pingu  # noqa: E402
+from test_cause_split import cs, turn  # noqa: E402
+
+
+def result(turns):
+    return cs.split({"turns": {t["id"]: t for t in turns}, "bounds": []})
+
+
+class PinguTests(unittest.TestCase):
+    def setUp(self):
+        self.r = result([turn(0, 0, w1=10**6), turn(61, 0, w1=10**6), turn(62, 10**6, w1=10**5),
+                         turn(0, 0, w5=10**5, agent="a"), turn(9, 0, w5=10**5, agent="a")])
+
+    def test_rows_cover_all_cost(self):
+        self.assertAlmostEqual(sum(v for _, v, _ in pingu.shares(self.r)), 1.0)
+
+    def test_again_rows_match_the_headline(self):
+        self.assertAlmostEqual(sum(v for _, v, again in pingu.shares(self.r) if again), self.r["recached_share"])
+
+    def test_summary_shows_shares_and_no_dollars(self):
+        text = pingu.summary(self.r)
+        self.assertIn("already cached: %.1f%%" % (100 * self.r["recached_share"]), text)
+        self.assertNotIn("$", text)
+
+    def test_no_data(self):
+        self.assertIn("No Claude Code usage", pingu.summary(result([])))
+
+
+if __name__ == "__main__":
+    unittest.main()

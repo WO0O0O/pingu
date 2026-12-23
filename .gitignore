@@ -1,0 +1,6 @@
+# Real results stay on your machine.
+**/local-results/
+**/runs/
+**/__pycache__/
+*.pyc
+.DS_Store
