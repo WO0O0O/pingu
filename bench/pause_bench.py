@@ -133,10 +133,12 @@ def context_prompts(task):
     return [task["facts"] + "\n\n" + read(1, 4), read(5, 8), read(9, 12)]
 
 
-def run_list(suite="light"):
+def run_list(suite="light", extra=0, only=None):
+    """The planned runs in a fixed order, then any extra repeats. `only` is a (task, arm) pair."""
     runs = [(t, a, r) for t in sorted(SUITES[suite]) for a in ARMS for r in range(1, REPEATS + 1)]
     random.Random(SEED).shuffle(runs)
-    return runs
+    runs += [(t, a, REPEATS + i) for i in range(1, extra + 1) for t in sorted(SUITES[suite]) for a in ARMS]
+    return [r for r in runs if only in (None, r[:2])]
 
 
 def estimate(name, arm, model=MODEL):
@@ -339,7 +341,9 @@ def compare(rows):
 
 def report(rows, suite="light"):
     ok = [r for r in rows if r["status"] == "ok" and r["task"] in SUITES[suite]]
-    lines = ["finished and scored: %d of %d planned" % (len(ok), len(run_list(suite)))]
+    extra = sum(r["repeat"] > REPEATS for r in ok)
+    lines = ["finished and scored: %d of %d planned%s" % (len(ok) - extra, len(run_list(suite)),
+                                                          ", and %d extra" % extra if extra else "")]
     # The compact arm is left out: its summary call is never in the transcript.
     odd = sum(abs(r["transcript_usd"] / (r["build_usd"] + r["break_usd"]) - 1) > COST_GAP
               for r in ok if r["arm"] != "compact")
@@ -349,7 +353,7 @@ def report(rows, suite="light"):
     # The two light tasks are the same kind of work, so they are pooled. The files tasks are not.
     groups = [SUITES[suite]] if suite == "light" else [(t,) for t in SUITES[suite]]
     scored = [compare([r for r in ok if r["task"] in g]) for g in groups]
-    valid = len(ok) >= MIN_VALID and all(verdicts for _, verdicts in scored)
+    valid = len(ok) - extra >= MIN_VALID and all(verdicts for _, verdicts in scored)
     for g, (table, verdicts) in zip(groups, scored):
         if len(groups) > 1:
             lines.append("-- %s: needs %d of the %d old files" % (g[0], TASKS[g[0]]["reads"], FILES))
@@ -365,6 +369,8 @@ def main(argv=None):
     ap.add_argument("--approved", action="store_true", help="make real Claude calls")
     ap.add_argument("--report", action="store_true", help="score saved results and exit")
     ap.add_argument("--max-total-usd", type=float, help="stop before the next command past this total")
+    ap.add_argument("--extra", type=int, default=0, help="repeats to add after the planned ones")
+    ap.add_argument("--only", type=lambda s: tuple(s.split(":")), help="one task and arm, such as few:handover")
     ap.add_argument("--limit", type=int, help="run at most this many runs now")
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--pause", type=float, default=PAUSE_S, help="seconds; only change it to test the kit")
@@ -383,7 +389,7 @@ def main(argv=None):
         print("\n".join(report(rows, a.suite)))
         return 0
     done = {(r["task"], r["arm"], r["repeat"]) for r in rows if r["status"] == "ok"}
-    todo = [r for r in run_list(a.suite) if r not in done][:a.limit]
+    todo = [r for r in run_list(a.suite, a.extra, a.only) if r not in done][:a.limit]
     print("%d runs to do on %s, about $%.2f at list price, at least %.0f minutes of waiting"
           % (len(todo), a.model, sum(estimate(t, arm, a.model) for t, arm, _ in todo), len(todo) * a.pause / 60))
     if not a.approved:

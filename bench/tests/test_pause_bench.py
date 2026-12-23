@@ -143,6 +143,19 @@ class KitTests(unittest.TestCase):
         self.assertEqual([r["status"] for r in rows], ["ok"] * 12)
 
 
+class ExtraRunTests(unittest.TestCase):
+    def test_extra_runs_come_after_the_planned_order(self):
+        self.assertEqual(pb.run_list("files", 2)[:12], pb.run_list("files"))
+        self.assertEqual(pb.run_list("files", 2, ("few", "handover")),
+                         [r for r in pb.run_list("files") if r[:2] == ("few", "handover")]
+                         + [("few", "handover", 3), ("few", "handover", 4)])
+
+    def test_extra_runs_do_not_make_a_pilot_valid(self):
+        rows = [row(arm, 1.0, n=n) for arm in pb.ARMS for n in (1, 2, 3, 4)]
+        self.assertIn("6 of 12 planned, and 6 extra", pb.report(rows)[0])
+        self.assertIn("NOT VALID", pb.report(rows)[-1])
+
+
 class FilesTaskTests(unittest.TestCase):
     def test_no_verdicts_when_one_arm_is_missing_anywhere(self):
         rows = [dict(row(arm, 1.0), task=t, reread=0, carried=0) for t in ("few", "all") for arm in pb.ARMS for _ in (1, 2)
