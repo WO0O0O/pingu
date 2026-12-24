@@ -11,6 +11,7 @@ from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+import finish_block as fb  # noqa: E402
 import leave_bench as lb  # noqa: E402
 
 
@@ -149,10 +150,59 @@ class KitTests(unittest.TestCase):
             self.go("--approved", "--max-total-usd", "50", "--limit", "1")
         self.assertEqual("".join(asked), "QT" * 6)
 
+    def test_only_reading_contents_counts_as_opening_a_file(self):
+        def looked(name, **given):
+            with tempfile.TemporaryDirectory() as d:
+                (pathlib.Path(d) / "p").mkdir()
+                (pathlib.Path(d) / "p" / "s.jsonl").write_text("\n".join(map(json.dumps, (
+                    {"type": "user", "message": {"content": lb.QUESTION}},
+                    {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": given}]}}))))
+                return lb.opened_files(d, "s")
+        self.assertFalse(looked("Glob", pattern="**/HANDOVER.md"))
+        self.assertFalse(looked("Read", file_path="/x/HANDOVER.md"))
+        self.assertFalse(looked("Grep", pattern="limit", path="/x/HANDOVER.md"))
+        self.assertTrue(looked("Read", file_path="/x/service_01.py"))
+        self.assertTrue(looked("Grep", pattern="limit"))
+
     def test_a_block_with_a_warm_cache_is_thrown_away(self):
         text, got, _ = self.go("--approved", "--max-total-usd", "50", "--limit", "1", mode="stillhot")
         self.assertEqual(got, [])
         self.assertIn("read from cache", text)
+
+    def test_a_block_that_lost_only_resume_can_be_finished(self):
+        with tempfile.TemporaryDirectory() as d:
+            root, real = pathlib.Path(d), lb.pb.Claude.ask
+            fake = root / "claude"
+            fake.write_text("#!/bin/sh\nexec '%s' '%s' \"$@\"\n" % (sys.executable, HERE / "fake_claude.py"))
+            fake.chmod(0o755)
+            old = root / "pause-bench-old" / "work"
+            common = ["--claude-bin", str(fake), "--projects-root", str(root / "projects"), "--out", str(root / "runs")]
+
+            def offline(self, prompt, folder, sid, new, fork=None):
+                if fork and lb.QUESTION in prompt:
+                    raise lb.pb.RunFailed("command failed")
+                return real(self, prompt, folder, sid, new, fork=fork)
+            (root / "runs").mkdir()
+            (root / "runs" / "results.jsonl").write_text(json.dumps({"block": 1, "model": lb.pb.MODEL, "pause_s": 0}) + "\n")
+            shuffle = lb.random.Random.shuffle      # put resume last, and leave the scenario alone
+            quiet = contextlib.redirect_stdout(io.StringIO())
+            with mock.patch.dict(os.environ, {"FAKE_PROJECTS": str(root / "projects"), "FAKE_MODE": "leave", "FAKE_BLOCK": "2"}), quiet, \
+                    mock.patch.object(lb.random.Random, "shuffle", lambda self, x: x.append(x.pop(0)) if "resume" in x else shuffle(self, x)), \
+                    mock.patch.object(fb, "base_folder", lambda r, b: (next(pathlib.Path(r).glob("*/%s.jsonl" % b)), old)):
+                with mock.patch.object(lb.pb.Claude, "ask", offline), mock.patch.object(lb, "BLOCKS", 2):
+                    a = [*common, "--pause", "0", "--approved", "--max-total-usd", "9"]
+                    with mock.patch.object(lb, "report", lambda r: []):
+                        lb.main(a)
+                self.assertEqual(fb.main([*common, "--block", "2", "--build-usd", "0.8"]), 0)
+                self.assertEqual(len(lb.pb.load(root / "runs" / "results.jsonl")), 1)       # a preview saves nothing
+                args = [*common, "--block", "2", "--build-usd", "0.8", "--approved"]
+                self.assertEqual(fb.main(args), 0)
+                got = lb.pb.load(root / "runs" / "results.jsonl")[1:]
+                self.assertEqual(fb.main(args), 1)       # a finished block is never run again
+            self.assertEqual(sorted(r["option"] for r in got), sorted(lb.OPTIONS))
+            self.assertEqual([(r["option"], r["passed"], r["looked"], sum(r["facts"].values())) for r in got if not r["passed"] or sum(r["facts"].values()) != 20], [])
+            self.assertAlmostEqual(got[-1]["break_usd"], 0.2)
+            self.assertFalse(old.parent.exists())
 
 
 if __name__ == "__main__":

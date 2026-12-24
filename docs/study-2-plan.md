@@ -1,6 +1,6 @@
 # Study 2: which way of leaving keeps the work intact, and what does it cost?
 
-Written 2026-12-24. **No counted block has run yet.** The design changed after a pilot: see [Changes after the pilot](#changes-after-the-pilot). Do not change anything below after block 1 starts.
+Written 2026-12-24, before block 1. The design changed after a pilot: see [Changes after the pilot](#changes-after-the-pilot). Two things changed after block 1 started: see [Changes after block 1 started](#changes-after-block-1-started).
 
 ## Why
 
@@ -107,6 +107,13 @@ The first design asked only about things the user had said: five rules, five dec
 - **A second cheaper check** (one session, no break): the files now hold 480 settings, 24 warnings and 144 comments that do not matter. Both notes kept all 96 stated facts and none of the 24 warnings. Both `/compact` summaries kept all 96 and all 24. All four kept about 1 of the 480 settings.
 
 So facts the user states are not where the options differ, at this size. What Claude saw in files, and nobody mentioned, is. The counted blocks use the last version, with less filler in the files to fit the budget. We also gave Claude search tools, which Study 1 left out. The decision numbers are the same, but they now apply to the 15 judged facts. Nothing from the pilots or checks counts towards the results.
+
+## Changes after block 1 started
+
+Written on 24 December 2026, after block 1 and five of the six options in block 2, with their scores known.
+
+- **Block 2 was cut off.** The home internet failed during the last option, `resume`, which never got a reply. We did not plan for this. We finish that one option later, from the same untouched base session (`bench/finish_block.py`). `resume` needs only a cold cache, and a longer break leaves it just as cold. Throwing the block away would leave too little budget for four blocks, so no verdict. The kit now waits for the network before each cold option.
+- **A scoring fault.** In block 2, `note-short` lost its five file warnings because it used `Glob` to find its own note, and the kit counted that as opening a file. `Glob` shows file names, not contents, so it no longer counts, for any option. No other saved row changes. This helps notes, so we report the uncorrected score too: `note-short` had 10 of 15 judged facts in block 2 before the fix, and 15 of 15 after.
 
 ## Limits known in advance
 

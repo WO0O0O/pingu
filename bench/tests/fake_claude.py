@@ -87,6 +87,8 @@ elif "JSON object" in prompt and "duration_unit" in prompt:
 elif "JSON object" in prompt:
     result = "```json\n" + json.dumps({"discount_cap_percent": 35, "error_code": "E-4417", "reviewer": "Marlow",
                                        "rounding_direction": "Down", "staging_port": "9"}) + "\n```"
+if "leave" in mode and not blocks:
+    blocks = [{"type": "text", "text": result}]
 rows.append({"type": "assistant", "sessionId": sid, "timestamp": now,
              "message": {"id": str(uuid.uuid4()), "content": blocks, "model": "claude-sonnet-5-5",
                          "usage": {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": read,

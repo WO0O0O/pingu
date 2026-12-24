@@ -18,6 +18,7 @@ import pathlib
 import random
 import re
 import shutil
+import socket
 import statistics
 import subprocess
 import sys
@@ -203,7 +204,8 @@ def responses(root, sid):
 
 
 def opened_files(root, sid):
-    """Did Claude open a file other than its own note while answering the questions? Then it was not from memory."""
+    """Did Claude open a file other than its own note while answering the questions? Then it was not from memory.
+    Glob only lists file names, so it does not count."""
     for path in pathlib.Path(root).glob("*/%s.jsonl" % sid):
         asked, used = False, []
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -215,8 +217,8 @@ def opened_files(root, sid):
             if o.get("type") == "user" and QUESTION in (content if isinstance(content, str) else json.dumps(content)):
                 asked, used = True, []
             elif asked and o.get("type") == "assistant" and isinstance(content, list):
-                used += [b for b in content if b.get("type") == "tool_use"]
-        if any(pathlib.Path(str((b.get("input") or {}).get("file_path", ""))).name != "HANDOVER.md" for b in used):
+                used += [b for b in content if b.get("type") == "tool_use" and b.get("name") != "Glob"]
+        if any(pathlib.Path(str((b.get("input") or {}).get("file_path") or (b.get("input") or {}).get("path", ""))).name != "HANDOVER.md" for b in used):
             return True
     return False
 
@@ -227,6 +229,16 @@ def first_read(root, sid, before):
     if not new:
         raise pb.RunFailed("no response in the session file")
     return new[0]
+
+
+def wait_online(a, tries=120):
+    """Wait up to an hour for the network. A cold option only gets longer to go cold."""
+    for _ in range(tries if a.claude_bin == "claude" else 0):
+        try:
+            socket.getaddrinfo("api.anthropic.com", 443)
+            return
+        except OSError:
+            time.sleep(30)
 
 
 def one_block(claude, a, block):
@@ -268,6 +280,7 @@ def one_block(claude, a, block):
                     pings.append(claude.ask(PING, folder, sids[o], new=False, fork=base if i == 0 else None)[1])
             else:
                 time.sleep(a.pause)
+                wait_online(a)
             # Questions first: searching for the task would show warnings that the option had lost.
             mine = o.startswith("note")
             if mine:
