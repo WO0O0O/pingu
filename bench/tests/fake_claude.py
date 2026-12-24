@@ -74,12 +74,12 @@ elif "Fill in BUDGETS" in prompt:
     blocks = [{"type": "tool_use", "name": "Read", "input": {"file_path": "/x/service_%s.py" % n}} for n in found]
     pathlib.Path("budgets.py").write_text("BUDGETS = %r\n" % {"SVC-" + n: min(v * 1000, 750000) for n, v in found.items()})
 elif "Create config.py" in prompt:
-    names = "BATCH_ROWS RETRIES ID_LENGTH TIMEOUT_S QUEUE PAGE_SIZE WORKERS".split()
+    names = "BATCH_ROWS RETRIES KEEP_DAYS TIMEOUT_S QUEUE WORKERS SAFE_ROWS".split()
     values_ = eval(s["check"].split(" == ", 1)[1].split("\n")[0])
-    code = next(v for _, k, v, _ in s["facts"] if k == "over_limit_error_code")
+    code = next(v for _, k, v, _ in s["all_facts"] if k == s["module"] + "_over_limit_error_code")
     pathlib.Path("config.py").write_text("".join("%s = %r\n" % x for x in zip(names, values_)) +
         "def check_batch(rows):\n    if len(rows) > BATCH_ROWS:\n        raise ValueError(%r)\n    return len(rows)\n" % code)
-elif "over_limit_error_code" in prompt:
+elif "Use \"unknown\" if you do not know" in prompt:
     result = json.dumps({k: v for kind, k, v, _ in s["facts"]})
 elif "JSON object" in prompt and "duration_unit" in prompt:
     result = json.dumps({"duration_unit_full_word": "Milliseconds", "largest_stored_duration": "750,000", "reviewer": "Tanaka",

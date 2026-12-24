@@ -31,13 +31,30 @@ class ScenarioTests(unittest.TestCase):
             s = lb.scenario(b)
             text = "\n".join(s["say"])
             self.assertEqual([sum(f[0] == k for f in s["facts"]) for k in lb.KINDS], [5, 5, 5, 5])
-            for _, key, right, old in s["facts"]:
-                self.assertIn(str(right), text, key)
+            planted = "\n".join(x for v in s["lines"].values() for x in v)
+            for kind, key, right, old in s["facts"]:
+                self.assertIn(str(right), planted if kind.startswith("file") else text, key)
+                if kind.startswith("file"):
+                    self.assertNotRegex(text, r"\b%s (rows|seconds|days)\b" % right)
                 self.assertNotEqual(right, old)
                 if old is not None:      # the change comes later than the first version
                     self.assertGreater(text.rindex(str(right)), text.index(str(old)))
-            numbers = [str(f[2]) for f in s["facts"] if isinstance(f[2], int)] + [str(f[3]) for f in s["facts"] if isinstance(f[3], int)]
-            self.assertEqual(len(numbers), len(set(numbers)))
+            self.assertEqual(len(s["all_facts"]), 96 + 8 + 24)
+            values = [str(v) for f in s["all_facts"] if "worker_count" not in f[1] for v in f[2:] if v is not None]
+            self.assertEqual(len(values), len(set(values)))      # no value answers two questions
+            before = "\n".join(s["say"][:3])
+            self.assertNotIn("Next up", text)
+            self.assertIn(s["module"], before)
+
+    def test_files_still_run_with_the_planted_lines(self):
+        with tempfile.TemporaryDirectory() as d:
+            d, s = pathlib.Path(d), lb.scenario(3)
+            lb.pb.build_repo(d, {"file": "x", "code": ""})
+            lb.plant(d, s["lines"], 1)
+            for k, extra in s["lines"].items():
+                text = (d / ("service_%02d.py" % k)).read_text()
+                compile(text, "x", "exec")
+                self.assertTrue(all("\n" + x + "\n" in text for x in extra))
 
     def test_blocks_differ_and_repeat(self):
         self.assertEqual(lb.scenario(1), lb.scenario(1))
@@ -47,10 +64,9 @@ class ScenarioTests(unittest.TestCase):
         facts = lb.scenario(1)["facts"]
         right = {k: v for _, k, v, _ in facts}
         self.assertEqual(sum(lb.score_facts("x " + json.dumps(right), facts).values()), 20)
-        both = dict(right, current_timeout_seconds="%s (was %s)" % (facts[10][2], facts[10][3]))
-        self.assertEqual(lb.score_facts(json.dumps(both), facts)["reversed"], 4)
-        self.assertEqual(lb.score_facts(json.dumps(dict(right, current_timeout_seconds="%ds" % facts[10][2])), facts)["reversed"], 5)
-        self.assertEqual(lb.score_facts(json.dumps(dict(right, current_timeout_seconds="%ds (was %ds)" % facts[10][2:])), facts)["reversed"], 4)
+        t = ("reversed", "t", 330, 210)
+        for answer, want in ((330, 1), ("330s", 1), ("1330", 0), ("330 (was 210)", 0), ("330s (was 210s)", 0), ("210", 0)):
+            self.assertEqual(lb.score_facts(json.dumps({"t": answer}), [t])["reversed"], want, answer)
         self.assertEqual(sum(lb.score_facts("no json", facts).values()), 0)
         self.assertEqual(sum(lb.score_facts(json.dumps(dict.fromkeys(right, "unknown")), facts).values()), 0)
 
@@ -105,7 +121,7 @@ class KitTests(unittest.TestCase):
         for r in got:       # every fake call costs 0.10, and a copy must not be charged for its parent
             self.assertAlmostEqual(r["break_usd"], 0.2 if r["option"] in ("resume", "warm") else 0.3, msg=r["option"])
         self.assertAlmostEqual(got[0]["ping_usd"], 0.1)
-        self.assertEqual(len(calls), 5 + 4 + 2 + 12)
+        self.assertEqual(len(calls), 8 + 4 + 2 + 12)
 
     def test_no_block_starts_without_room_under_the_hard_stop(self):
         text, got, calls = self.go("--approved", "--max-total-usd", "50", ledger=7.5)

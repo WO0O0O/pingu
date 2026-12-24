@@ -119,6 +119,7 @@ A small message sent before the hour is up resets the cache timer. Reading cache
 - **Fresh sessions were small in the test**, at about 6,000 tokens. At this developer's real size, about 51,000, the 85% saving would be about 50%.
 - **A short cache stood in for a long one.** The 1-hour cache costs more to write, so real reloads cost more than in our test.
 - **Checks after the fact.** The idle check was defined after a rough first count. The first published rules were corrected once, after review. Both are recorded in its plan.
+- **`/compact` may look too dear here.** It cost about $0.10 to run in our test, right after files had been read. In a later pilot, after a message that read no files, it cost $0.04 to $0.05. That could close much of its gap to the note.
 - **Conflicting evidence.** [Another test](https://dev.to/rulestack/claude-codes-compact-cost-006-at-136k-tokens-with-a-warm-cache-9x-that-cold-and-clear-sent-85f) found a note dearer than `/compact`, by about a third at 136,000 tokens. Its notes took two requests to write and its fresh sessions started at about 15,000 tokens. It did not test resuming a session.
 
 ## 9. Repeat it

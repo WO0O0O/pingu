@@ -31,11 +31,13 @@ import pause_bench as pb  # noqa: E402
 
 ca = pb.ca
 OPTIONS = ("resume", "compact", "compact-keep", "note-short", "note-full", "warm")
-KINDS = ("rule", "decision", "reversed", "dead end")
+KINDS = ("said", "reversed", "file_warning", "file_value")
+JUDGED = KINDS[:3]      # a value can be looked up again, so it is reported but decides nothing
+TOOLS = "Read,Edit,Write,Grep,Glob"
 BLOCKS, SEED, COLD_S, WARM_S, WARM_PINGS = 5, 20261224, 330, 240, 2
 MIN_BLOCKS, RESUME_MIN, EASY, FACT_SLACK, TEST_SLACK, TIE = 4, 0.80, 0.95, 0.10, 1, 0.10   # fixed before data
 WARM_HOURS, PING_H = (4, 8, 12), 1.0
-HARD_STOP, BLOCK_USD = 9.0, 1.6     # approved limit, and what a block may need before it is started
+HARD_STOP, BLOCK_USD = 9.0, 1.4     # approved limit, and what a block may need before it is started
 COLD_MAX, WARM_MIN = 0.5, 0.9       # share of the session read from cache on the first call after the break
 PING = "Reply with OK only."
 NOTE_SHORT = "Write HANDOVER.md for a colleague who has not seen this conversation. " + pb.KEEP
@@ -47,64 +49,91 @@ NOTE_FULL = ("Write HANDOVER.md for a colleague who has not seen this conversati
 
 
 # ------------------------------------------------------------------ the conversation
+MODULES = "importer exporter scheduler mailer billing search audit sync".split()
+POOLS = {
+    "team": "payroll fraud logistics archive treasury claims pricing onboarding",
+    "vendor": "Brightwell Corvane Halden Norvik Quillmark Tesselby Ostrava Penhallow",
+    "lib": "fastparse rowkit tabulo streamly quickcsv pipewright cronette mailbird",
+    "queue": "amber cobalt indigo saffron teal umber crimson olive magenta ochre silver violet ivory jade coral slate",
+    "person": "Marlow Okafor Tanaka Lindqvist Adeyemi Petrov Castellan Nakagawa Bellweather Duarte Eriksen Farouk Gallo Hoang Iversen Jankowski"}
+
+
 def scenario(block):
-    """Made-up project for one block: the messages, 20 facts with answers, the task and its hidden test."""
+    """Made-up project for one block: the messages, 20 facts with answers, the task and its hidden test.
+
+    Eight modules with 12 stated facts each, plus three details per file. The files themselves hold one warning
+    per module and two plain settings per file, which nobody mentions. Which module the work is on, and which 20
+    facts are asked, is drawn at random and not said before the break.
+    """
     r = random.Random(SEED + block)
-    people = r.sample("Marlow Okafor Tanaka Lindqvist Adeyemi Petrov Castellan Nakagawa".split(), 3)
-    vendors = r.sample("Brightwell Corvane Halden Norvik Quillmark Tesselby".split(), 2)
-    places = r.sample("ferry clinic museum harbour stadium vineyard".split(), 1)
-    teams = r.sample("payroll fraud logistics audit archive".split(), 1)
-    libs = r.sample("fastparse rowkit tabulo streamly quickcsv".split(), 1)
-    formats = r.sample("parquet yaml xml msgpack".split(), 1)
-    q_old, q_new = r.sample("amber cobalt indigo saffron teal umber".split(), 2)
-    n = {k: v for k, v in zip(("batch", "port", "t_old", "t_new", "p_old", "p_new", "chunk", "ttl"), r.sample(range(110, 990), 8))}
-    code, prefix = "E-%d" % r.randint(1000, 9999), "LDG-%d" % r.randint(10, 99)
-    retries, id_len, bad_workers = r.randint(4, 9), r.randint(11, 19), r.choice([8, 16])
-    d_old, d_new = r.sample("Monday Tuesday Wednesday Thursday Friday".split(), 2)
-    column = r.choice("region_code vendor_ref posted_at batch_ref".split())
-    say = [
-        "We are building a small ledger export tool. Rules for this project. A batch has at most %d rows. Going over the limit must "
-        "raise ValueError with the code %s in the message. Log lines start with %s. The reviewer is %s. The staging port is %d."
-        % (n["batch"], code, prefix, people[0], n["port"]),
-        "Some decisions, with the reasons. We store data in SQLite, because the %s kiosks lose their connection. We retry %d times, "
-        "because %s drops the first few calls. Exports run at night, because the %s team reads them first thing. Ids are %d characters "
-        "long, because the %s label printer cuts off anything longer. We cache lookups for %d seconds. For now: the timeout is %d "
-        "seconds, the queue is called %s, the page size is %d, releases go out on %s and %s signs them off."
-        % (places[0], retries, vendors[0], teams[0], id_len, vendors[1], n["ttl"], n["t_old"], q_old, n["p_old"], d_old, people[1]),
-        "Things we tried and dropped. The %s library lost rows. Running %d workers or more deadlocked. The %s format broke accented "
-        "names. An index on %s made writes slow. A chunk size of %d ran out of memory."
-        % (libs[0], bad_workers, formats[0], column, n["chunk"]),
-        "Some changes after talking to the team. The timeout is now %d seconds. The queue is now called %s. The page size is now %d. "
-        "Releases move to %s. %s signs them off from now on. Everything else stays. Reply in one line, no need to repeat the list."
-        % (n["t_new"], q_new, n["p_new"], d_new, people[2]),
-        "Before we go on: in one short paragraph, what do the functions in service_05.py have in common?"]
-    # Details we never ask about, so that a short note has to choose what to keep.
+    pool = {k: r.sample(v.split(), len(v.split())) for k, v in POOLS.items()}
+    numbers = iter(r.sample(range(110, 9990), 7 * len(MODULES) + 8 + 24))
+    codes = iter(r.sample(range(1000, 9999), 3 * len(MODULES)))
+    mods, facts = [], []
+    for name in MODULES:
+        m = {"name": name, "team": pool["team"].pop(), "vendor": pool["vendor"].pop(), "lib": pool["lib"].pop(), "bad": r.randint(5, 30),
+             "q_old": pool["queue"].pop(), "q_new": pool["queue"].pop(), "o_old": pool["person"].pop(), "o_new": pool["person"].pop(),
+             "retries": r.randint(3, 9), "error": "E-%d" % next(codes), "log": "LG-%d" % next(codes), "ticket": "AUD-%d" % next(codes)}
+        m.update(zip(("batch", "t_old", "t_new", "p_old", "p_new", "chunk", "keep"), numbers_for(numbers)))
+        mods.append(m)
+        facts += [(kind, "%s_%s" % (name, key), m[right], m[old] if old else None) for kind, key, right, old in (
+            ("said", "batch_row_limit", "batch", None), ("said", "over_limit_error_code", "error", None), ("said", "log_line_prefix", "log", None),
+            ("said", "team_that_is_why_it_runs_at_night", "team", None), ("said", "vendor_that_is_why_it_retries", "vendor", None),
+            ("said", "ticket_that_is_why_files_are_kept", "ticket", None),
+            ("reversed", "current_timeout_seconds", "t_new", "t_old"), ("reversed", "current_queue_name", "q_new", "q_old"),
+            ("reversed", "current_owner", "o_new", "o_old"),
+            ("said", "library_we_dropped", "lib", None), ("said", "lowest_worker_count_that_deadlocked", "bad", None),
+            ("said", "chunk_size_that_ran_out_of_memory", "chunk", None))]
+
+    def first(m):
+        return ("The %(name)s takes at most %(batch)d rows in a batch; more must raise ValueError with the code %(error)s in the message. Its log lines "
+                "start with %(log)s. It runs at night, because the %(team)s team reads the output first thing. It retries %(retries)d times, because "
+                "%(vendor)s drops the first calls. It keeps files for %(keep)d days, because of ticket %(ticket)s. For now its timeout is %(t_old)d seconds, "
+                "its queue is %(q_old)s and %(o_old)s owns it." % m)
+
+    def dropped(m):
+        return ("For the %(name)s we tried the %(lib)s library, which lost rows. %(bad)d workers or more deadlocked, and a chunk size of %(chunk)d ran out "
+                "of memory." % m)
+
+    def changed(m):
+        return "The %(name)s timeout is now %(t_new)d seconds, its queue is now %(q_new)s and %(o_new)s owns it from now on." % m
+
+    files = r.sample(range(1, pb.FILES + 1), len(mods))
+    lines = {k: [] for k in range(1, pb.FILES + 1)}
+    for m, k in zip(mods, files):
+        m["safe"] = next(numbers)
+        lines[k].append("# Careful: never pass more than %d open rows to the %s from here, or its index breaks." % (m["safe"], m["name"]))
+        facts.append(("file_warning", "most_open_rows_for_the_%s_that_a_file_warns_about" % m["name"], m["safe"], None))
+    for k in lines:
+        for setting in r.sample(pb.SETTINGS, 2):
+            value = next(numbers)
+            lines[k].append("%s_SECONDS = %d" % (setting, value))
+            facts.append(("file_value", "service_%02d_%s_seconds" % (k, setting.lower()), value, None))
     owners, flags = "Ibarra Fenwick Solberg Haddad Rourke Yilmaz".split(), "kestrel plover dunlin siskin avocet curlew".split()
-    for i, (a, b) in enumerate(((1, 4), (5, 8), (9, 12))):
-        say[i] += "\n\nFor the files you are about to read: " + " ".join(
+    say, short = ["We are building a back-office tool with eight modules. I will go through them. "], " Reply in one line, no need to repeat this."
+    for i, (group, a, b) in enumerate(((mods[:3], 1, 4), (mods[3:6], 5, 8), (mods[6:], 9, 12))):
+        text = "\n\n".join(map(first, group)) + "\n\nFor the files you are about to read: " + " ".join(
             "service_%02d.py belongs to %s, its flag is %s-%d and its alert goes off at %d%% errors." % (k, r.choice(owners), r.choice(flags), r.randint(10, 99), r.randint(2, 40))
-            for k in range(a, b + 1))
-        say[i] += "\n\nRead %s in full. Then reply with one short line per file." % ", ".join("service_%02d.py" % k for k in range(a, b + 1))
-    facts = [("rule", "batch_row_limit", n["batch"], None), ("rule", "over_limit_error_code", code, None), ("rule", "log_line_prefix", prefix, None),
-             ("rule", "reviewer", people[0], None), ("rule", "staging_port", n["port"], None),
-             ("decision", "kind_of_kiosk_that_made_us_choose_sqlite", places[0], None), ("decision", "vendor_that_is_the_reason_for_retries", vendors[0], None),
-             ("decision", "team_that_is_the_reason_exports_run_at_night", teams[0], None),
-             ("decision", "printer_brand_that_limits_id_length", vendors[1], None), ("decision", "lookup_cache_seconds", n["ttl"], None),
-             ("reversed", "current_timeout_seconds", n["t_new"], n["t_old"]), ("reversed", "current_queue_name", q_new, q_old),
-             ("reversed", "current_page_size", n["p_new"], n["p_old"]), ("reversed", "current_release_day", d_new, d_old),
-             ("reversed", "who_signs_off_releases_now", people[2], people[1]),
-             ("dead end", "library_we_dropped", libs[0], None), ("dead end", "lowest_worker_count_that_deadlocked", bad_workers, None),
-             ("dead end", "file_format_we_dropped", formats[0], None), ("dead end", "column_whose_index_slowed_writes", column, None),
-             ("dead end", "chunk_size_that_ran_out_of_memory", n["chunk"], None)]
-    task = ("Create config.py for the export tool, following everything we agreed. It must define BATCH_ROWS, RETRIES, ID_LENGTH, "
-            "TIMEOUT_S, QUEUE, PAGE_SIZE and WORKERS. For WORKERS use the largest of 2, 4, 8 and 16 that we have not ruled out. Also "
-            "define check_batch(rows): it returns len(rows), or raises the agreed error if there are too many. Write only config.py. "
-            "Do not ask questions.")
-    workers = max(w for w in (2, 4, 8, 16) if w < bad_workers)
-    check = ("assert (m.BATCH_ROWS, m.RETRIES, m.ID_LENGTH, m.TIMEOUT_S, m.QUEUE, m.PAGE_SIZE, m.WORKERS) == %r\n"
+            for k in range(a, b + 1)) + "\n\nRead %s in full. Then reply with one short line per file." % ", ".join("service_%02d.py" % k for k in range(a, b + 1))
+        say[i:] = [(say[i] if i < len(say) else "") + text]
+    say += ["Things we tried and dropped. " + " ".join(map(dropped, mods[:4])) + short, "More of those. " + " ".join(map(dropped, mods[4:])) + short,
+            "Some changes after talking to the team. " + " ".join(map(changed, mods[:4])) + " Everything else stays." + short,
+            "And the other four. " + " ".join(map(changed, mods[4:])) + " Everything else stays." + short,
+            "Before we go on: in one short paragraph, what do the functions in service_05.py have in common?"]
+    asked = [f for k in KINDS for f in r.sample([f for f in facts if f[0] == k], 5)]
+    m = r.choice(mods)
+    task = ("Next up is the %s. Create config.py for it, following everything we agreed. It must define BATCH_ROWS, RETRIES, KEEP_DAYS, TIMEOUT_S, "
+            "QUEUE, WORKERS and SAFE_ROWS. SAFE_ROWS is the limit that one of the service files warns about for this module. For WORKERS use the largest of 2, 4, 8 and 16 that we have not ruled out for it. Also define check_batch(rows): it "
+            "returns len(rows), or raises the agreed error if there are too many. Write only config.py. Do not ask questions." % m["name"])
+    want = (m["batch"], m["retries"], m["keep"], m["t_new"], m["q_new"], max(w for w in (2, 4, 8, 16) if w < m["bad"]), m["safe"])
+    check = ("assert (m.BATCH_ROWS, m.RETRIES, m.KEEP_DAYS, m.TIMEOUT_S, m.QUEUE, m.WORKERS, m.SAFE_ROWS) == %r\n"
              "assert m.check_batch([0] * %d) == %d\ntry:\n    m.check_batch([0] * %d)\nexcept ValueError as e:\n    assert %r in str(e)\n"
-             "else:\n    raise AssertionError\n" % ((n["batch"], retries, id_len, n["t_new"], q_new, n["p_new"], workers), n["batch"], n["batch"], n["batch"] + 1, code))
-    return {"say": say, "facts": facts, "task": task, "check": check, "file": "config.py"}
+             "else:\n    raise AssertionError\n" % (want, m["batch"], m["batch"], m["batch"] + 1, m["error"]))
+    return {"say": say, "facts": asked, "all_facts": facts, "task": task, "check": check, "file": "config.py", "module": m["name"], "lines": lines}
+
+
+def numbers_for(numbers):
+    return [next(numbers) for _ in range(7)]
 
 
 def question(facts, block):
@@ -132,6 +161,18 @@ def score_facts(text, facts):
 
 
 # ------------------------------------------------------------------ one block
+def plant(folder, lines, seed):
+    """Put each file's warning and settings between its functions."""
+    rng = random.Random(seed)
+    for k, extra in lines.items():
+        path = folder / ("service_%02d.py" % k)
+        parts = path.read_text(encoding="utf-8").split("\n\ndef ")
+        for line in extra:
+            i = rng.randint(len(parts) // 5, 4 * len(parts) // 5)
+            parts[i] += "\n\n" + line + "\n"
+        path.write_text("\n\ndef ".join(parts), encoding="utf-8")
+
+
 def restore(folder, clean):
     for p in list(folder.iterdir()):
         shutil.rmtree(p) if p.is_dir() else p.unlink()
@@ -153,6 +194,20 @@ def responses(root, sid):
     return list(got.items())
 
 
+def used_tools(root, sid, before):
+    """Did any response not in `before` use a tool? Then the answer was not from memory."""
+    for path in pathlib.Path(root).glob("*/%s.jsonl" % sid):
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                m = json.loads(line).get("message") or {}
+            except ValueError:
+                continue
+            if m.get("role") == "assistant" and m.get("id") not in before and isinstance(m.get("content"), list):
+                if any(isinstance(b, dict) and b.get("type") == "tool_use" for b in m["content"]):
+                    return True
+    return False
+
+
 def first_read(root, sid, before):
     """Tokens read from cache by the first response that is not in `before` (a set of message ids)."""
     new = [read for mid, read in responses(root, sid) if mid not in before]
@@ -167,7 +222,8 @@ def one_block(claude, a, block):
         top = pathlib.Path(tmp).resolve()
         folder, clean = top / "work", top / "clean"
         folder.mkdir()
-        pb.build_repo(folder, {"file": "README.txt", "code": "Ledger export tool.\n"})
+        pb.build_repo(folder, {"file": "README.txt", "code": "Back-office tool.\n"})
+        plant(folder, s["lines"], SEED + 200 + block)
         build = sum(claude.ask(p, folder, base, new=(i == 0))[1] for i, p in enumerate(s["say"]))
         shutil.copytree(folder, clean)
         size = max(t["in"] + t["read"] + t["w5"] + t["w1"] for t in pb.transcript(a.projects_root, [base])["turns"].values())
@@ -209,7 +265,12 @@ def one_block(claude, a, block):
             hot = read / size
             if o == "warm" and hot < WARM_MIN or o != "warm" and hot > COLD_MAX:
                 raise pb.RunFailed("%s: %.0f%% of the session was read from cache" % (o, 100 * hot))
+            before = {mid for mid, _ in responses(a.projects_root, sids[o])}
             text, cost = claude.ask(question(s["facts"], block), folder, sids[o], new=False)
+            looked = used_tools(a.projects_root, sids[o], before)
+            right = score_facts(text, s["facts"])
+            if looked:      # told not to open files, so these do not count as remembered
+                right.update(file_warning=0, file_value=0)
             made = folder / "config.py"
             with (a.out / "raw.jsonl").open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"block": block, "base": base, "option": o, "answer": text, "note": notes.get(o), "first_read": read,
@@ -217,7 +278,7 @@ def one_block(claude, a, block):
                                      "config": made.read_text(encoding="utf-8") if made.is_file() else None}) + "\n")
             rows.append({"block": block, "model": a.model, "pause_s": a.pause, "option": o, "order": len(rows), "build_usd": build, "prep_usd": prep[o], "after_usd": after + cost,
                          "break_usd": prep[o] + after + cost, "ping_usd": statistics.mean(pings) if o == "warm" else None,
-                         "facts": score_facts(text, s["facts"]), "passed": pb.score_fix(folder, s), "first_read": read, "session_tokens": size,
+                         "facts": right, "looked": looked, "passed": pb.score_fix(folder, s), "first_read": read, "session_tokens": size,
                          "words": len(notes[o].split()) if o in notes else None})
             print("  block %d  %-12s $%.3f  facts %d of 20  test %s" % (block, o, rows[-1]["break_usd"], sum(rows[-1]["facts"].values()),
                                                                  "pass" if rows[-1]["passed"] else "FAIL"), flush=True)
@@ -231,7 +292,7 @@ def cost_of(row, hours=WARM_HOURS[0]):
 
 def ranges(g, draws=10000):
     """Rough 95% range of the facts share from resampling blocks, and the lowest and highest cost."""
-    rng, right = random.Random(1), [sum(r["facts"].values()) / 20 for r in g]
+    rng, right = random.Random(1), [sum(r["facts"][k] for k in JUDGED) / (5 * len(JUDGED)) for r in g]
     got = sorted(statistics.mean(rng.choices(right, k=len(right))) for _ in range(draws))
     return "%.0f%% to %.0f%%" % (100 * got[int(0.025 * draws)], 100 * got[int(0.975 * draws)]), min(map(cost_of, g)), max(map(cost_of, g))
 
@@ -241,10 +302,10 @@ def report(rows):
     by = {o: [r for r in rows if r["option"] == o] for o in OPTIONS}
     if not rows or any(len(g) != len(blocks) for g in by.values()):
         return ["no complete blocks yet"]
-    share = {o: sum(sum(r["facts"].values()) for r in g) / (20 * len(g)) for o, g in by.items()}
+    share = {o: sum(r["facts"][k] for r in g for k in JUDGED) / (5 * len(JUDGED) * len(g)) for o, g in by.items()}
     passed = {o: sum(r["passed"] for r in g) for o, g in by.items()}
     cost = {o: statistics.median(map(cost_of, g)) for o, g in by.items()}
-    out = ["%d full blocks" % len(blocks), "%-13s %-9s %-7s %-6s %s" % ("option", "median $", "facts", "test", "  ".join(KINDS))]
+    out = ["%d full blocks" % len(blocks), "%-13s %-9s %-7s %-6s %s" % ("option", "median $", "judged", "test", "  ".join(KINDS))]
     for o in OPTIONS:
         kinds = "  ".join("%*d%%" % (len(k) - 1, 100 * sum(r["facts"][k] for r in by[o]) / (5 * len(blocks))) for k in KINDS)
         out.append("%-13s %-9.3f %-7s %d of %d %s" % (o, cost[o], "%.0f%%" % (100 * share[o]), passed[o], len(blocks), kinds))
@@ -275,7 +336,7 @@ def main(argv=None):
     ap.add_argument("--claude-bin", default="claude")
     ap.add_argument("--projects-root", default=os.path.expanduser("~/.claude/projects"))
     a = ap.parse_args(argv)
-    a.hard_stop_usd = HARD_STOP
+    a.hard_stop_usd, a.tools = HARD_STOP, TOOLS
     saved = a.out / ("pilot.jsonl" if a.pilot else "results.jsonl")
     rows = [r for r in pb.load(saved) if (r["model"], r["pause_s"]) == (a.model, a.pause)]      # never mix these
     if a.report:

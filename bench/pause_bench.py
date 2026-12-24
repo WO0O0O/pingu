@@ -175,7 +175,7 @@ class Claude:
             raise BudgetReached("spent %.2f USD" % self.spent)
         cap = max(min(CALL_CAP, getattr(self.a, "hard_stop_usd", float("inf")) - self.spent), 0.01)     # counts this call only, also for a copy
         cmd = [self.a.claude_bin, "-p", prompt, "--output-format", "json", "--model", self.a.model,
-               "--safe-mode", "--strict-mcp-config", "--tools", "Read,Edit,Write",
+               "--safe-mode", "--strict-mcp-config", "--tools", getattr(self.a, "tools", "Read,Edit,Write"),
                "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--max-budget-usd", "%.4f" % cap,
                *(["--resume", fork, "--fork-session"] if fork else []), "--session-id" if new or fork else "--resume", sid]
         env = dict(os.environ, CLAUDE_CODE_PROMPT_CACHE_TTL="5m", DISABLE_AUTO_COMPACT="1")

@@ -1,6 +1,6 @@
 # Study 2: which way of leaving keeps the work intact, and what does it cost?
 
-Written 2026-12-24, before any run. **Not run yet.** Do not change the decision numbers after seeing data.
+Written 2026-12-24. **No counted block has run yet.** The design changed after a pilot: see [Changes after the pilot](#changes-after-the-pilot). Do not change anything below after block 1 starts.
 
 ## Why
 
@@ -35,16 +35,18 @@ The `warm` message: `Reply with OK only.`
 
 ## The session
 
-About 110,000 tokens: the 12 files from Study 1, plus a scripted conversation that plants **20 facts**, five of each kind:
+About 115,000 tokens: 12 files read in full, and eight messages about a made-up back-office tool with eight modules. We ask about **20 facts**, five of each kind:
 
-1. **Rules** stated once
-2. **Decisions** with a reason
-3. **Reversed decisions**, where only the later one is right
-4. **Dead ends**: things tried that did not work
+| Kind | What it is | Where Claude met it |
+|---|---|---|
+| `said` | A rule, a decision with its reason, or something tried and dropped | The user said it once |
+| `reversed` | A value that was changed later. Only the new one is right | The user said both |
+| `file_warning` | A comment such as "never pass more than 546 open rows to the exporter" | In a file. Nobody mentioned it |
+| `file_value` | A plain setting | In a file. Nobody mentioned it |
 
-The conversation also holds 36 details we never ask about (an owner, a flag and an alert level for each file), so a short note has to choose what to keep.
+The 20 are drawn at random from 128: 72 said, 24 reversed, 8 warnings and 24 values. The conversation also holds 36 details that are never asked about. Nothing before the break says what will be asked, or which module comes next.
 
-The task after the break needs some of each. It is checked by hidden tests. Then 20 questions, one per fact, are scored by a script.
+After the break, the task is to write a small config for one module, chosen at random. It needs stated rules, a reversed value and that module's file warning. Claude may search and read files for it (`Read`, `Grep`, `Glob`), and pays for doing so. Hidden tests check the result. Then come the 20 questions, to be answered from memory. If Claude opens a file for them anyway, its two file kinds score zero.
 
 ## Design
 
@@ -57,7 +59,7 @@ The task after the break needs some of each. It is checked by hidden tests. Then
 
 ## What we measure
 
-1. **Quality:** facts right out of 20, by kind, and whether the hidden tests pass
+1. **Quality:** facts right, by kind, and whether the hidden tests pass
 2. **Break cost:** as in Study 1
 3. The words in each note or summary
 
@@ -65,20 +67,21 @@ The task after the break needs some of each. It is checked by hidden tests. Then
 
 | Rule | Number |
 |---|---|
-| Valid | At least 4 full blocks. `resume` gets 80% or more of the facts |
+| Valid | At least 4 full blocks. `resume` gets 80% or more of the judged facts |
 | Still too easy | Every option gets 95% or more. Then we report cost only, and make it harder |
-| Keeps the work intact | Facts right no more than 10 points below `resume`, and at most 1 fewer hidden-test pass |
+| Judged facts | `said`, `reversed` and `file_warning`: 15 per block. `file_value` is reported but decides nothing, because it can be looked up again |
+| Keeps the work intact | Judged facts right no more than 10 points below `resume`, and at most 1 fewer hidden-test pass |
 | Winner | The cheapest median among options that keep the work intact |
 | Break length for `warm` | Scored for a 4-hour break: its cost after the break, plus four messages at the mean measured price. We also report 8 and 12 hours |
 | Tie | Within 10% on cost. Then the one with more facts right |
 
 We run all five blocks unless the budget stops us, whatever the early results show. For a reversed decision, an answer that also names the old value counts as wrong.
 
-Ranges come from resampling blocks. With 5 blocks (100 facts per option) this can show large losses, not small ones.
+Ranges come from resampling blocks. With 5 blocks (75 judged facts per option) this can show large losses, not small ones.
 
 ## What we expect
 
-Written down so that we can be wrong in public. `note-full` keeps more reversed decisions and dead ends than `note-short`, for a little more money. `warm` matches `resume` on facts at a fraction of its cost, and wins overall for breaks of a few hours. `compact` loses the most.
+Written down so that we can be wrong in public. Everything the user said survives in every option. `file_warning` is where they differ: `note-full` keeps more of them than `note-short`, and `/compact` is in between. Nearly all `file_value` facts are lost by notes and by `/compact`. `warm` matches `resume` on facts at a fraction of its cost, and wins overall for breaks of a few hours.
 
 ## Cost
 
@@ -89,8 +92,18 @@ About $1.50 a block at list price, so **about $7.50**, with a hard stop at $9. T
 - **Stage 2:** the two best options and `resume` in a 300,000-token session, with a realistic 50,000-token start. A separate plan and budget.
 - **Real life:** the developer alternates the best two options on real breaks for four weeks, and logs them with `analyzer/track.py`.
 
+## Changes after the pilot
+
+The first design asked only about things the user had said: five rules, five decisions, five reversed decisions and five dead ends.
+
+- **Pilot 1** (one block, $1.08): every option got 20 of 20 and passed the hidden test. Too easy.
+- **A cheaper check** without the files: we raised it to 96 stated facts. A short note of 555 words still held all 96, and so did every other option.
+
+So facts the user states are not where the options differ, at this size. We now also ask about things Claude saw in files that nobody mentioned. We also gave Claude search tools, which Study 1 left out. The decision numbers are the same, but they now apply to the 15 judged facts. Neither pilot counts towards the results.
+
 ## Limits known in advance
 
 - One model, one size, a scripted conversation. Real sessions are messier.
 - A simulated break again. `warm` in particular needs a real test, with a real computer left alone for hours.
 - Facts are planted, so they may be easier to spot than real ones.
+- `/compact` may cost more or less depending on what happened just before it. In Study 1 it cost about $0.10, right after files were read. In pilot 1 it cost $0.04 to $0.05, after a message that read none.
