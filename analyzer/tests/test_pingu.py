@@ -29,8 +29,26 @@ class PinguTests(unittest.TestCase):
         self.assertIn("already cached: %.1f%%" % (100 * self.r["recached_share"]), text)
         self.assertNotIn("$", text)
 
+    def test_breaks_view(self):
+        wide = {"none": 0.35, "up_to_quarter": 0.6, "three_quarters_or_more": 0.1}
+        text = pingu.breaks_summary({"breaks": 40, "wide": wide, "verdict": "the note is the right default"})
+        self.assertEqual([x.split()[-1] for x in text.splitlines() if x.endswith("%")], ["35%", "25%", "30%", "10%"])
+        self.assertIn("a handover note", text)
+        self.assertIn("No breaks", pingu.breaks_summary({"breaks": 0}))
+        for n, share in ((19, 1), (20, 0.5), (20, 0.3), (20, 0)):      # every verdict has advice
+            pingu.breaks_summary({"breaks": n, "wide": wide, "verdict": pingu.real_breaks.verdict(n, share)})
+
     def test_no_data(self):
         self.assertIn("No Claude Code usage", pingu.summary(result([])))
+
+
+class IdleViewTests(unittest.TestCase):
+    def test_counts_and_empty(self):
+        r = {"pauses": 4, "results": {"caught": 1, "by_hand": 0, "late": 0, "missed": 3}}
+        text = pingu.idle_summary(r)
+        self.assertIn("It caught 1 of 4.", text)
+        self.assertRegex(text, r"Missed: no compaction .* 3\n")
+        self.assertIn("No long breaks to check", pingu.idle_summary({"pauses": 0, "results": {}}))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Real breaks: do you need the old files when you come back?
 
-Written 2026-12-23, before looking at this in any real session. Do not change the decision numbers below after seeing data.
+Written 2026-12-23, before looking at this in any real session. Do not change the decision numbers below after seeing data. **Run on 23 and 24 December: see [results.md](results.md).**
 
 ## Why
 

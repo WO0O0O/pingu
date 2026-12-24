@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pingu-receipts"
+version = "0.1.0"
+description = "See where your Claude Code usage went, and what your breaks cost."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+pingu = "pingu_app.pingu:main"
+
+[project.urls]
+Repository = "https://github.com/WO0O0O/pingu"
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.force-include]
+"pingu.py" = "pingu_app/pingu.py"
+"analyzer/cause_split.py" = "pingu_app/analyzer/cause_split.py"
+"analyzer/compaction_analyzer.py" = "pingu_app/analyzer/compaction_analyzer.py"
+"analyzer/idle_check.py" = "pingu_app/analyzer/idle_check.py"
+"analyzer/real_breaks.py" = "pingu_app/analyzer/real_breaks.py"

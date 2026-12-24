@@ -21,6 +21,7 @@ Break cost is everything from the step before the break onwards: writing the sum
 - **It suits the alternatives.** The fix did not need the 12 files that Claude had read before the break. If your next step needs them, a compacted or new session has to read them again. Reading all 12 cost about $0.31 in these runs. Adding that would bring `handover` to about $0.36 and `compact` to about $0.43, against $0.316 for `resume`. So if you need everything again, resuming is probably cheapest. That was our estimate before we tested it: see the files test below.
 - Every run fixed the bug and scored 5 of 5, so the test was too easy to show any loss of quality. Longer sessions with more to remember could lose facts.
 - Two small tasks, one model, one size of session, four runs per arm.
+- **Fresh sessions were unusually small.** In the kit a new session starts at about 6,000 tokens. With plugins, connectors and long instruction files, real ones start larger: a median of about 51,000 tokens for the developer below. Loading 45,000 more would add about $0.11 and cut the note's saving from 85% to about 50%. In a bigger session the gap widens again: see the estimate for real breaks below.
 - The break was simulated: a 330-second wait with the 5-minute cache, instead of over an hour with the 1-hour cache. The 1-hour cache costs more to write (2x the input price instead of 1.25x).
 
 **Failed attempts:** one `compact` run failed when the computer went to sleep, and was run again. One `handover` run was cut off by a time limit before it finished, and was run again. No finished run was left out.
@@ -56,6 +57,57 @@ All 11 finished runs filled in the table correctly and scored 5 of 5 on recall.
 - `resume` answered from memory without reading any file again. Longer sessions may not manage that.
 
 **Runs that did not finish:** 11 of 12 planned runs were scored. Two attempts failed when the Claude usage limit ran out, and both were run again. The twelfth run, a second `handover` with 3 files, was never started, because it would have gone over our budget.
+
+## Idle check: does Claude Code's own fix catch your breaks?
+
+Definitions: [idle-check-plan.md](idle-check-plan.md). A rough count had been seen before they were written, so this is a count, not a test with a pass mark. Data: one developer, 14 October to 24 December 2026, VS Code on a Mac.
+
+**Result: idle compaction caught 7 of 38 long breaks from sessions of 200,000 tokens or more (18%).**
+
+| What happened | Breaks |
+|---|---|
+| Caught: the conversation was already summarised on return | 7 |
+| Compacted by hand after the first hour | 7 |
+| Missed: no compaction | 24 |
+
+After all 24 missed breaks, the next message loaded about 90% or more of the conversation again. Those reloads were 4.4% of all cost.
+
+**Checks we made to break it:**
+
+- A review found two ways the first count (10 of 71) was unfair to Claude Code: breaks ended by a script, and gaps where a subagent or a long command was still running. Both are left out here.
+- Claude Code shows a notice when it uses a summary written while you were away. Counting those notices, with separate code, gives the same 7 breaks.
+- It does not rest on one session. The two busiest had 3 of 12 caught each.
+- It did not go away with updates: December alone was 3 of 17.
+- Sleep does not explain the latest ones. The Mac's power log goes back to 17 December. In all 6 missed breaks since then, the computer was awake 54 minutes in.
+
+**What this does not show:** why they were missed. The session may have been closed or dropped by the app, or refused near a usage limit, or the feature may not have reached that app yet. This developer also uses a larger auto-compact window than the default, and we do not know if that matters. None of it is visible in the session files.
+
+Two public bug reports, both open, describe low rates in the desktop app: [104 of 615 caught](https://github.com/anthropics/claude-code/issues/108789), and [0 of 166 for another user](https://github.com/anthropics/claude-code/issues/105877). The first traces about half of its misses to the app closing idle sessions when memory runs low.
+
+**You cannot rerun this exactly.** Claude Code deletes session files after 30 days without use, by default, and it did so while we were working on this. The count here is a snapshot from 24 December 2026.
+
+Our break tests used sessions of about 110,000 tokens. Idle compaction starts at 200,000 by default, so it could not have helped there.
+
+## Real breaks: do you need the old files when you come back?
+
+Plan and decision numbers: [real-breaks-plan.md](real-breaks-plan.md), written before looking. Data: 124 breaks in 17 sessions from the same developer, a snapshot from 24 December 2026. A first look the day before, with files that have since been deleted, had 134 breaks and gave 60%.
+
+**Result: after 63% of breaks, a quarter of the old files or fewer were needed again. That is over the 50% line, so by our plan the note is the right default.**
+
+| Old files needed again | Breaks | Share |
+|---|---|---|
+| None (in 12 of these there were no old files) | 46 | 37% |
+| Up to a quarter | 32 | 26% |
+| More than a quarter, under three quarters | 36 | 29% |
+| Three quarters or more | 10 | 8% |
+
+"Needed" is the wide count: the file's name appears anywhere in what Claude wrote or ran afterwards. Counting only files that were opened again, 95% of breaks needed a quarter or fewer. Files read only through shell commands are not counted as old files.
+
+**Where it gets weaker.** The longer you work after a break, the more old files come up. After breaks followed by 50 steps or more, only 42% needed a quarter or fewer (38 breaks). That is below our 50% line, so for a long push on the same work the answer is "it depends".
+
+Other cuts, added after the first look: 58% without the busiest session, 54% if every session counts once, 55% for breaks with at least 4 old files and 10 steps after.
+
+**Estimated saving.** Leaving a note before every one of these breaks would have cost about 73% less than reloading. This is arithmetic, not a test. It includes the real size of a fresh session for this developer (a median of about 51,000 tokens) and reading the needed files again. It assumes the note was written before the cache expired. Some of these breaks ended when a script resumed the session, and some may be gaps where a long command was running.
 
 ## Where one developer's usage went
 

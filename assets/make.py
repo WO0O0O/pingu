@@ -140,11 +140,53 @@ def terminal():
     return svg(w, h, "".join(out), css + CALM, "Terminal output of pingu: 21.7 percent of cost was context loaded a second time")
 
 
+# Counts from docs/results.md. One penguin is one break.
+def crowd(title, sub, groups, foot, colour, label):
+    """A picture where every break is a penguin. groups: (name, count, mood, colour)."""
+    w, h = 1280, 640
+    out = ['<defs>' + "".join('<g id="p%d">%s</g>' % (i, penguin(m, rim=True).replace(ICE, c).replace("cur", "still"))
+                              for i, (_, _, m, c) in enumerate(groups)) + '</defs><rect width="%d" height="%d" rx="28" fill="%s"/>' % (w, h, NIGHT)]
+    out.append('<text class="d" x="60" y="98" font-size="52" fill="%s">%s</text>' % (SNOW, title))
+    out.append('<text class="m" x="62" y="138" font-size="20" fill="%s">%s</text>' % (DIM, sub))
+    per = 25 if sum(g[1] for g in groups) > 90 else 12
+    size = 890 / per
+    lines = sum(-(-g[1] // per) for g in groups)
+    step = min(size * 1.19, (392 - 18 * (len(groups) - 1)) / lines)
+    size = min(size, step * 1.06)
+    y, k = 172, 0
+    for i, (name, count, _, c) in enumerate(groups):
+        out.append('<text class="d" x="60" y="%d" font-size="25" fill="%s">%s</text><text class="m" x="60" y="%d" font-size="18" '
+                   'fill="%s">%d breaks</text>' % (y + 26, c, name, y + 52, DIM, count))
+        for j in range(count):
+            out.append('<use class="in" style="--d:%.2fs" href="#p%d" transform="translate(%.1f %.1f) scale(%.3f)"/>'
+                       % (0.4 + k * 0.012, i, 350 + j % per * size, y + j // per * step, 0.17 * step / 44))
+            k += 1
+        y += max(-(-count // per) * step, 60) + 18
+    out.append('<text class="d" x="60" y="604" font-size="34" fill="%s">%s</text>' % (colour, foot))
+    css = fonts() + ".in{animation:in 10s var(--d) both infinite}@keyframes in{0%{opacity:0}2%,100%{opacity:1}}"
+    return svg(w, h, "".join(out), css + CALM, label)
+
+
+def idle():
+    return crowd("Claude Code has a safety net for breaks.",
+                 "38 long breaks from big sessions, one developer. One penguin is one break.",
+                 [("caught in time", 7, "smug", SKY), ("I compacted by hand", 7, "calm", ICE), ("missed, paid again", 24, "strain", BEAK)],
+                 "It caught 7 of my 38.", BEAK, "38 long breaks: idle compaction caught 7, 7 were compacted by hand, 24 were missed")
+
+
+def breaks():
+    return crowd("I came back. What did I need?",
+                 "124 real breaks from Claude Code. One penguin is one break. Old files needed again:",
+                 [("none", 46, "smug", SKY), ("a quarter or fewer", 32, "smug", SKY), ("some", 36, "calm", ICE), ("nearly all", 10, "strain", BEAK)],
+                 "6 in 10 needed a quarter of the old files, or fewer.", SKY,
+                 "124 breaks: 46 needed no old files, 32 a quarter or fewer, 36 some, 10 nearly all")
+
+
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--wide":      # square corners, 16:9, for video and social cards
         pathlib.Path(sys.argv[2]).write_text(hero(720, 0), encoding="utf-8")
         return
-    for name, draw in (("logo", logo), ("hero", hero), ("usage", terminal)):
+    for name, draw in (("logo", logo), ("hero", hero), ("usage", terminal), ("breaks", breaks), ("idle", idle)):
         (HERE / (name + ".svg")).write_text(draw(), encoding="utf-8")
         print("wrote", name + ".svg")
 

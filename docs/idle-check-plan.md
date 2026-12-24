@@ -1,6 +1,6 @@
 # Idle check: does Claude Code's own fix catch your breaks?
 
-Written 2026-12-24. **Not blind:** a rough count of one developer's sessions was seen first (about 10 of 97). The definitions below were then written down before the counting code. So this has no pass mark. It reports a count.
+Written 2026-12-24. **Not blind:** a rough count of one developer's sessions was seen first (about 10 of 97). The definitions below were then written down before the counting code. So this has no pass mark. It reports a count. **Run the same day: see [results.md](results.md).**
 
 ## Why
 
@@ -10,23 +10,30 @@ Since October 2026, Claude Code [compacts a long conversation](https://claude.co
 
 A pause **counts** when all of these are true:
 
-- it is over 60 minutes between two responses in the main conversation
+- it is over 60 minutes between two responses in the main conversation, with no subagent response or tool result in the last 60 of them
 - it started on or after 14 October 2026, in Claude Code 2.1.290 or later
 - the last response before it had at least 200,000 tokens of context, on the 1-hour cache
-- it was not a session run by a script (`claude -p` or the Agent SDK), where the feature does not run
-- you did not compact by hand in the first 60 minutes
+- neither side of it was a script (`claude -p` or the Agent SDK), where the feature does not run
+- you did not compact by hand in the first 60 minutes after the last sign of work, and nothing was compacted before it
 
 Each one gets one result:
 
 | Result | Rule |
 |---|---|
-| Caught | An automatic compaction that Claude Code marks as prepared in advance, or one written 45 to 65 minutes after the last response |
+| Caught | An automatic compaction that Claude Code marks as prepared in advance, or one written 45 to 65 minutes after the last sign of work (a response, subagent response or tool result) |
 | You compacted later | `/compact` by hand after the first 60 minutes, so with a cold cache |
 | Compacted late | Any other automatic compaction in the pause |
-| Missed | No compaction. Your next message loaded the conversation again |
+| Missed | No compaction before your next message |
+
+## Corrections
+
+A review on the same day found two ways the first count was unfair to Claude Code. It counted breaks that ended when a script resumed the session, and gaps where a subagent or a long command was still running. Both are now left out. The rules above are the corrected ones. The first count was 10 of 71. The corrected one is 7 of 38. Part of that drop has another cause: Claude Code deleted the older session files between the two counts.
 
 ## Limits known in advance
 
 - It cannot see why a pause was missed. A sleeping computer, a closed session and being near a usage limit all look the same here.
+- Claude Code deletes session files after 30 days without use, by default. So this mostly sees the last month, plus older breaks in sessions you still use.
+- If Claude was waiting for your answer or permission, your reply can look like a tool result. That break is left out.
 - Pauses that never ended (you did not come back) are not counted.
+- The feature was switched on in stages. A break can be counted before it reached your app.
 - `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` and `idleCompaction: false` are not visible in the session files. If you changed either, the count is wrong for you.

@@ -187,6 +187,7 @@ def normalise_assistant(obj, is_sub_path):
         "geo": u.get("inference_geo") if isinstance(u.get("inference_geo"), str) else None,
         "complete": complete,
         "version": obj.get("version") if isinstance(obj.get("version"), str) else None,
+        "entry": obj.get("entrypoint") if isinstance(obj.get("entrypoint"), str) else None,
     }
 
 
@@ -291,6 +292,7 @@ def collect(objs):
                 "agent": o.get("agentId") if isinstance(o.get("agentId"), str) else None,
                 "ts": o.get("timestamp") if isinstance(o.get("timestamp"), str) else "",
                 "trigger": safe_trigger(cm.get("trigger")),
+                "precomputed": cm.get("precomputed") is True,
                 "pre": _int(cm.get("preTokens")) or 0,
                 "post": _int(cm.get("postTokens")) or 0,
                 "dur": (_int(cm.get("durationMs")) or 0) / 1000.0,

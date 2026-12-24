@@ -6,6 +6,8 @@ Reads Claude Code session files and reports token and cost totals. Python standa
 |---|---|
 | `cause_split.py` | What was each cache write for: new content, a rebuild after a pause, a model switch? |
 | `compaction_analyzer.py` | How much cost does compaction cause? Also holds the price table and the file reader |
+| `idle_check.py` | Did Claude Code's idle compaction catch your long breaks? |
+| `real_breaks.py` | How many of the old files were needed again after each break? |
 | `recount_expired.py` | Separate check of the pause finding |
 | `recount.py` | Separate check of the token totals |
 

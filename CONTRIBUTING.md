@@ -20,4 +20,4 @@ They need Python 3.11 or later, use no network and cost nothing. The `bench` tes
 
 ## Sharing your own numbers
 
-Paste what `python3 pingu.py` prints. It has counts and percentages only. Add roughly how many sessions it covers and whether you use subagents a lot.
+Paste what `python3 pingu.py --idle` or `python3 pingu.py` prints. It has counts and percentages only. Add roughly how many sessions it covers and whether you use subagents a lot.
