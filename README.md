@@ -49,7 +49,7 @@ With `uvx`, `pingu` below is short for the full command above.
 
 ## What to do before you leave
 
-We took 23 very short breaks, on purpose, and counted the money.
+We took 25 very short breaks, on purpose, and counted the money.
 
 <p align="center">
   <img src="assets/hero.svg" width="100%" alt="Three penguins pull ice blocks sized by cost. Resume: $0.32. Compact first: $0.12. Handover note: $0.05.">
@@ -58,7 +58,7 @@ We took 23 very short breaks, on purpose, and counted the money.
 | When you come back, you will need | Do this | Against resuming |
 |---|---|---|
 | None of the old files: a new piece of work | Handover note, new session | **85% cheaper** (4 runs) |
-| A few of them (3 of 12) | Handover note, new session | **45% cheaper** (1 run) |
+| A few of them (3 of 12) | Handover note, new session | **50% cheaper** (3 runs) |
 | All of them | **Just resume** | The note cost 21% more (2 runs) |
 
 `/compact` before you leave is the middle option: 61% cheaper than resuming for a new piece of work, but still more than twice the price of the note.
@@ -98,7 +98,7 @@ It is small, and we would rather you knew how small.
 - The 38 and 124 breaks come from **one developer**, on a Mac, in VS Code. Your rate may be very different. That is why there is a command.
 - pingu can see that a break was missed, not why. The session may have been closed, near a usage limit, on a version without the feature, or using changed settings. Our developer uses a larger auto-compact window than the default. In the 6 misses where we could check, the computer was awake.
 - Claude Code deletes session files after 30 days without use, by default. So pingu mostly sees your last month, and nobody can rerun our exact count.
-- 23 finished runs in two tests, all on Claude Sonnet 5.5, in sessions of about 110,000 tokens. Costs are medians at list price.
+- 25 finished runs in two tests, all on Claude Sonnet 5.5, in sessions of about 110,000 tokens. Costs are medians at list price.
 - We simulated the break: a 5-minute cache and a wait of five and a half minutes.
 - The tasks were easy. Nothing was answered wrong, so we cannot say which option loses quality first.
 - Claude had no search tool in the test. With search, going back to a few files should be cheaper than we measured.

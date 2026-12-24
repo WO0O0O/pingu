@@ -1,6 +1,6 @@
 # Files test: what if you need the old files after the break?
 
-Written 2026-12-23, before any result. **Run the same day: see [results.md](results.md).** The plan below is unchanged, apart from this line.
+Written 2026-12-23, before any result. **Run the same day: see [results.md](results.md).** The plan below is unchanged, apart from this line and the "Extra repeats" section.
 
 ## Why
 

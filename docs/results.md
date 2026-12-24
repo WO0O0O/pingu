@@ -32,31 +32,31 @@ Break cost is everything from the step before the break onwards: writing the sum
 
 Plan and decision numbers: [files-test-plan.md](files-test-plan.md). We pushed it on 23 December 2026, about a minute after the first run started and before any run had finished. Same kit, model, session size and simulated break.
 
-**Result: with 3 of the 12 old files, a handover note still wins (one run). With all 12, resuming wins.**
+**Result: with 3 of the 12 old files, a handover note still wins (three runs). With all 12, resuming wins.**
 
 | Task | Arm | Runs | Median break cost | Range | Against resume | Verdict by the plan |
 |---|---|---|---|---|---|---|
 | Needs 3 files | `resume` | 2 | $0.329 | $0.326 to $0.331 | | |
 | | `compact` | 2 | $0.211 | $0.206 to $0.216 | 36% less | None: not a fair test |
-| | `handover` | 1 | $0.181 | | 45% less | Beats resume |
+| | `handover` | 3 | $0.164 | $0.149 to $0.181 | 50% less | Beats resume |
 | Needs all 12 | `resume` | 2 | $0.336 | $0.334 to $0.338 | | |
 | | `compact` | 2 | $0.397 | $0.342 to $0.453 | 18% more | No clear win |
 | | `handover` | 2 | $0.405 | $0.391 to $0.419 | 21% more | Resume wins |
 
-All 11 finished runs filled in the table correctly and scored 5 of 5 on recall.
+All 13 finished runs filled in the table correctly and scored 5 of 5 on recall.
 
 **Why `compact` has no verdict with 3 files.** The plan says that if a note or summary already held more than a quarter of the needed values, the files were not really needed. In both runs the summary happened to hold 1 of the 3. Claude still read all 3 files again, but the rule is the rule.
 
-**Where is the crossover?** A straight line between the two `handover` results meets `resume` at about 9 of the 12 files. That is a rough guess from three runs, not a measurement.
+**Where is the crossover?** A straight line between the two `handover` results meets `resume` at about 9 of the 12 files. That is a rough guess from five runs, not a measurement.
 
 **What this does not show:**
 
-- One or two runs per arm. The win with 3 files rests on a single `handover` run. `resume wins` with 12 files is just past the 20% line.
+- Two or three runs per arm. With 3 files, the note in one of the three `handover` runs already held 1 of the 3 values. That is within our limit on average (11%), but not in that run. Without it the note is 48% cheaper. `resume wins` with 12 files is just past the 20% line.
 - Claude had no search tool, so it had to read whole files. With search, going back to a few files should cost less.
 - With all 12 files, some notes and summaries still held a few of the values: 1 and 3 of 12 for `handover`, 0 and 5 for `compact`. The averages are under the limit (17% and 21%), but one `compact` run was over it at 5 of 12. That run read only 8 files again and was the cheaper one ($0.342 against $0.453). So the alternatives look slightly better here than they should.
 - `resume` answered from memory without reading any file again. Longer sessions may not manage that.
 
-**Runs that did not finish:** 11 of 12 planned runs were scored. Two attempts failed when the Claude usage limit ran out, and both were run again. The twelfth run, a second `handover` with 3 files, was never started, because it would have gone over our budget.
+**Extra runs and runs that did not finish:** the twelfth planned run and one extra `handover` run with 3 files were added on 24 December, under a rule we added after seeing the first results. The extra run was cut off by a time limit once and repeated. That used the budget for the second planned extra run, so it never started. On 23 December, four attempts failed with a command error and were run again. No finished run was left out.
 
 ## Idle check: does Claude Code's own fix catch your breaks?
 
