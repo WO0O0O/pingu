@@ -19,3 +19,15 @@ python3 bench/pause_bench.py --suite files                    # the same three c
 - It stops at your budget, or after two failures in a row. The check happens between commands, so the total can go over by the cost of one command.
 - Spend is remembered in `runs/spend.jsonl` (`runs/files/` for the other suite), so the budget covers all your attempts together. Delete `runs/` to start again.
 - It runs the edited Python file to score it, in a temporary folder.
+
+## Study 2: six ways to leave a session
+
+`leave_bench.py` compares resuming, two kinds of `/compact`, two handover notes and keeping the cache warm. Each block builds one session and copies it for every option. Results: [docs/study-2.md](../docs/study-2.md).
+
+```
+python3 bench/leave_bench.py                                  # print the plan, no calls
+python3 bench/leave_bench.py --approved --max-total-usd 9     # run it. About $1.15 and 45 minutes a block
+python3 bench/leave_bench.py --report                         # score the saved results
+```
+
+If a block is cut off after `warm`, `finish_block.py --block N` can run the options that are left.

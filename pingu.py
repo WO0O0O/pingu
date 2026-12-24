@@ -65,7 +65,7 @@ def breaks_summary(r):
     out = ["", "  pingu: how many of the old files you needed after a break",
            "  %d break%s long enough to lose the cache" % (n, "" if n == 1 else "s"), ""]
     out += ["  %-24s %-*s %3.0f%%" % (label, BAR, "▓" * round(BAR * v), 100 * v) for label, v in rows]
-    advice = {"the note is the right default": "Your default before a break: a handover note.",
+    advice = {"the note is the right default": "Your default before a break: /compact, or a handover note and a new session.",
               "it depends": "No clear default for you. Ask what you will need next.",
               "resuming is the right default": "Your default after a break: just resume.",
               "too few breaks to say": "Too few breaks to pick a default (needs %d)." % real_breaks.MIN_BREAKS}
@@ -83,7 +83,7 @@ def idle_summary(r):
            "  %d long break%s from big sessions" % (n, "" if n == 1 else "s"), ""]
     out += ["  %-28s %-*s %3d" % (label, BAR, ("░" if i == 0 else "▓") * round(BAR * v / n), v)
             for i, (label, v) in enumerate(rows)]
-    return "\n".join(out + ["", "  It caught %d of %d. For the rest, leave a handover note or run /compact before you go." % (k["caught"], n), ""])
+    return "\n".join(out + ["", "  It caught %d of %d. For the rest, run /compact or leave a handover note before you go." % (k["caught"], n), ""])
 
 
 def main(argv=None):

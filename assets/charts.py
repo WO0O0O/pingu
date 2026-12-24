@@ -2,7 +2,7 @@
 
     python3 assets/charts.py
 
-Every number here is copied from docs/study.md. The data cut-off is 24 December 2026, 03:48 UTC.
+Every number here is copied from docs/study.md and docs/study-2.md. The data cut-off is 24 December 2026, 03:48 UTC.
 """
 import pathlib
 import statistics
@@ -16,7 +16,7 @@ THEMES = {
 W, LEFT = 880, 28
 SOURCE = "One developer, macOS, mostly VS Code. Data to 24 December 2026."
 
-IDLE = [("Caught in time", 7, True), ("Compacted by hand, after the hour", 7, False), ("Missed", 24, False)]
+IDLE = [("Caught in time", 7, True), ("Compacted by hand, after the hour", 6, False), ("Missed", 15, False)]
 BREAKS = [("None", 46, True), ("1 to 25%", 32, True), ("26 to 50%", 26, False), ("51 to 75%", 9, False), ("76 to 100%", 10, False)]
 USAGE = [("Reading cached context", 31.9, False), ("Claude's output", 22.2, False), ("Again: after a break over the cache time", 20.6, True),
          ("Caching new content", 19.0, False), ("Again: no visible cause", 2.2, True), ("Starting a session", 1.9, False),
@@ -32,6 +32,12 @@ RUNS = [("Next work needs none of the 12 old files", [
             ("Handover note", "aqua", [0.3906, 0.4191])])]
 WARM = [(0, 100), (1, 84), (2, 79), (4, 64), (6, 49), (8, 43), (12, 33), (16, 34), (24, 33)]
 NOTE = 27
+LEAVE = [("Just resume", "blue", [0.3031, 0.3019, 0.3026, 0.2992], "Everything"),
+         ("Structured note", "aqua", [0.1048, 0.1179, 0.1064, 0.1112], "No settings"),
+         ("Short note", "aqua", [0.0965, 0.1101, 0.1096, 0.0975], "No settings"),
+         ("Keep warm, 4 hours", "rest", [0.1028, 0.1030, 0.0993, 0.1015], "Everything"),
+         ("/compact", "orange", [0.0882, 0.0937, 0.1007, 0.0919], "No settings"),
+         ("/compact + instruction", "orange", [0.0845, 0.0884, 0.0930, 0.0820], "No settings")]
 
 
 def text(x, y, s, size=15, fill="ink", weight=400, anchor="start"):
@@ -64,13 +70,13 @@ def key(x, y, colour, label):
 
 
 def idle():
-    out, x0, y = head("Idle compaction caught 7 of 38 long breaks", "Breaks over one hour, from sessions of 200,000 tokens or more"), 300, 100
+    out, x0, y = head("Idle compaction caught 7 of 28 long breaks", "Breaks over one hour, from sessions of 200,000 tokens or more, once the feature had reached the app"), 300, 100
     for label, n, accent in IDLE:
-        out += [text(x0 - 14, y + 17, label, 15, anchor="end"), hbar(x0, y, n * 20.5, 24, "blue" if accent else "rest"),
-                text(x0 + n * 20.5 + 10, y + 17, str(n), 15, weight=600)]
+        out += [text(x0 - 14, y + 17, label, 15, anchor="end"), hbar(x0, y, n * 30, 24, "blue" if accent else "rest"),
+                text(x0 + n * 30 + 10, y + 17, str(n), 15, weight=600)]
         y += 42
     out += [line(x0, 90, x0, y - 8, "base"), text(LEFT, y + 22, SOURCE, 13, "dim")]
-    return y + 42, out, "Bar chart of 38 long breaks: 7 caught in time, 7 compacted by hand, 24 missed"
+    return y + 42, out, "Bar chart of 28 long breaks: 7 caught in time, 6 compacted by hand, 15 missed"
 
 
 def breaks():
@@ -112,6 +118,27 @@ def cost():
                                              "With 3 of 12: 0.33, 0.21, 0.16. With all 12: 0.34, 0.40, 0.40")
 
 
+def leave():
+    out = head("Every way of preparing for a break cost about a third of resuming", "US dollars at list price for one break. Study 2: four sessions, six options each")
+    x0, scale, y = 210, 1300, 122
+    top, right = y - 18, x0 + 0.32 * 1300
+    rows = []
+    for name, colour, vals, kept in LEAVE:
+        m = statistics.median(vals)
+        rows += [text(x0 - 16, y + 5, name, 14, "dim", anchor="end"), line(x0, y, right, y)]
+        rows += ['<circle cx="%.1f" cy="%.1f" r="5" fill="{%s}" stroke="{bg}" stroke-width="2"/>' % (x0 + v * scale, y + (i - 1.5) * 5, colour) for i, v in enumerate(vals)]
+        rows += [line(x0 + m * scale, y - 13, x0 + m * scale, y + 13, "ink", 1.5), text(right + 62, y + 5, "$%.2f" % m, 14, weight=600, anchor="end"),
+                 text(W - LEFT, y + 5, kept, 14, anchor="end")]
+        y += 34
+    y -= 12
+    out += [line(x0 + v * scale / 10, top, x0 + v * scale / 10, y) for v in range(4)] + rows
+    out += [text(x0 + v * scale / 10, y + 20, "$0" if v == 0 else "$0.%d0" % v, 13, "dim", anchor="middle") for v in range(4)]
+    out += [text(right + 62, 98, "Median", 13, "dim", anchor="end"), text(W - LEFT, 98, "What Claude still knew", 13, "dim", anchor="end"),
+            text(LEFT, y + 50, "Each dot is one session. All six kept every rule, decision and warning we asked about. Claude Sonnet 5.5, about 105,000 tokens.", 13, "dim")]
+    return y + 70, out, ("Dot plot, four sessions per option. Median cost: resume 0.30 dollars, structured note 0.11, short note 0.10, keep warm for 4 hours 0.10, "
+                         "compact 0.09, compact with an instruction 0.09. Only resume and keep warm still knew the plain settings")
+
+
 def usage():
     out = head("24% of usage was context loaded a second time", "Share of cost at list price, by what the tokens were for. 23 sessions")
     out += [key(LEFT, 98, "orange", "Loaded again"), key(LEFT + 140, 98, "blue", "Everything else")]
@@ -146,7 +173,7 @@ def warm():
 
 def main():
     OUT.mkdir(exist_ok=True)
-    for draw in (idle, breaks, cost, usage, warm):
+    for draw in (idle, breaks, cost, leave, usage, warm):
         h, body, label = draw()
         for theme, colours in THEMES.items():
             svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img" aria-label="%s" '

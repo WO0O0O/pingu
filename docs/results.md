@@ -2,6 +2,8 @@
 
 This is the full record, run by run. For the short version with charts and ranges, read [the study](study.md).
 
+**Newest first:** [Study 2](study-2.md) compared six ways to handle a break. Every way of preparing cost about a third of resuming, `/compact` was cheapest, and nothing we judged was lost. The tests below came earlier.
+
 ## Pause test: what is the cheapest way to come back?
 
 Plan and decision numbers: [pause-test-plan.md](pause-test-plan.md), written before the runs. Run on 23 December 2026 with Claude Code 2.1.352 and `claude-sonnet-5-5`.
@@ -64,25 +66,27 @@ All 13 finished runs filled in the table correctly and scored 5 of 5 on recall.
 
 Definitions: [idle-check-plan.md](idle-check-plan.md). A rough count had been seen before they were written, so this is a count, not a test with a pass mark. Data: one developer, 14 October to 24 December 2026, VS Code on a Mac.
 
-**Result: idle compaction caught 7 of 38 long breaks from sessions of 200,000 tokens or more (18%).** Those breaks come from 8 sessions, so the range is 0% to 23% when whole sessions are resampled.
+**Result: idle compaction caught 7 of 28 long breaks from sessions of 200,000 tokens or more (25%).** Those breaks come from 7 sessions, so the range is 6% to 45% when whole sessions are resampled.
+
+**Corrected on 24 December 2026.** We first published 7 of 38. Ten of those breaks were from before the feature reached VS Code, in version 2.1.314. A bug that could skip it was fixed in 2.1.332. Since that fix it caught 4 of 22 (18%, range 0% to 27%).
 
 | What happened | Breaks |
 |---|---|
 | Caught: the conversation was already summarised on return | 7 |
-| Compacted by hand after the first hour | 7 |
-| Missed: no compaction | 24 |
+| Compacted by hand after the first hour | 6 |
+| Missed: no compaction | 15 |
 
-After all 24 missed breaks, the next message loaded about 90% or more of the conversation again. Those reloads were 4.4% of all cost.
+After all 15 missed breaks, the next message loaded about 90% or more of the conversation again. Those reloads were 3.4% of all cost.
 
 **Checks we made to break it:**
 
 - A review found two ways the first count (10 of 71) was unfair to Claude Code: breaks ended by a script, and gaps where a subagent or a long command was still running. Both are left out here.
 - Claude Code shows a notice when it uses a summary written while you were away. Counting those notices, with separate code, gives the same 7 breaks.
-- It does not rest on one session. The two busiest had 3 of 12 caught each.
-- It did not go away with updates: December alone was 3 of 17.
+- It does not rest on one session. The two busiest had 3 of 12 and 1 of 6 caught.
+- It did not go away with updates: December alone was 3 of 18.
 - Sleep does not explain the latest ones. The Mac's power log goes back to 17 December. In all 6 missed breaks since then, the computer was awake 54 minutes in.
 
-**What this does not show:** why they were missed. The session may have been closed or dropped by the app, or refused near a usage limit, or the feature may not have reached that app yet. This developer also uses a larger auto-compact window than the default, and we do not know if that matters. None of it is visible in the session files.
+**What this does not show:** why they were missed. The session may have been closed or dropped by the app, or refused near a usage limit. This developer also uses a larger auto-compact window than the default, and we do not know if that matters. None of it is visible in the session files.
 
 Two public bug reports, both open, describe low rates in the desktop app: [104 of 615 caught](https://github.com/anthropics/claude-code/issues/108789), and [0 of 166 for another user](https://github.com/anthropics/claude-code/issues/105877). The first traces about half of its misses to the app closing idle sessions when memory runs low.
 
@@ -94,7 +98,7 @@ Our break tests used sessions of about 110,000 tokens. Idle compaction starts at
 
 Plan and decision numbers: [real-breaks-plan.md](real-breaks-plan.md), written before looking. Data: 123 breaks in 16 sessions from the same developer, up to 03:48 UTC on 24 December 2026. A first look the day before, with files that have since been deleted, had 134 breaks and gave 60%.
 
-**Result: after 63% of breaks, a quarter of the old files or fewer were needed again. That is over the 50% line, so by our plan the note is the right default.**
+**Result: after 63% of breaks, a quarter of the old files or fewer were needed again. That is over the 50% line, so by our plan the note is the right default.** [Study 2](study-2.md) later found `/compact` slightly cheaper, so read "note" here as "compact or leave a note".
 
 | Old files needed again | Breaks | Share |
 |---|---|---|

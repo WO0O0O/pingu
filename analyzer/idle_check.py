@@ -17,7 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cause_split as cs  # noqa: E402
 import compaction_analyzer as ca  # noqa: E402
 
-START, MIN_VERSION = "2026-10-14", (2, 1, 290)
+START = "2026-10-14"
+# The first version with idle compaction, from the Claude Code changelog. It reached VS Code and the desktop app later.
+MIN_VERSION, MIN_VERSION_APPS = (2, 1, 290), (2, 1, 314)
 MIN_CONTEXT, HOUR = 200000, 3600.0
 IDLE_WINDOW = (45 * 60.0, 65 * 60.0)
 RESULTS = ("caught", "by_hand", "late", "missed")
@@ -62,7 +64,7 @@ def pauses(col):
             left, back = ca._secs(prev["ts"]), ca._secs(cur["ts"])
             k = bisect.bisect_left(done, back)
             left = max(left, done[k - 1]) if k else left
-            if (back - left <= HOUR or prev["ts"] < START or version(prev["version"]) < MIN_VERSION
+            if (back - left <= HOUR or prev["ts"] < START or version(prev["version"]) < (MIN_VERSION if prev["entry"] == "cli" else MIN_VERSION_APPS)
                     or prev["in"] + cs.cached(prev) < MIN_CONTEXT or ttl != ca.TTL_1H
                     or any((t["entry"] or "").startswith("sdk") for t in (prev, cur))):
                 continue

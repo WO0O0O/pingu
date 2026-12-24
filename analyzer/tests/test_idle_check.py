@@ -54,6 +54,12 @@ class PauseTests(unittest.TestCase):
     def test_compacting_before_you_leave_does_not_count(self):
         self.assertEqual(results(turn(0), cut(5, "manual"), turn(300, w1=20000)), [])
 
+    def test_apps_count_only_once_they_had_the_feature(self):
+        for app in ("claude-vscode", "claude-desktop"):
+            self.assertEqual(results(turn(0, entrypoint=app, version="2.1.313"), turn(120, entrypoint=app)), [])
+            self.assertEqual(results(turn(0, entrypoint=app, version="2.1.314"), turn(120, entrypoint=app)), ["missed"])
+        self.assertEqual(results(turn(0, version="2.1.290"), turn(120)), ["missed"])
+
     def test_pauses_that_do_not_qualify(self):
         for first in (turn(0, w1=199999), turn(0, entrypoint="sdk-cli"), turn(0, version="2.1.289"),
                       turn(0, day="2026-10-13"), turn(0, w1=0, w5=250000)):
@@ -74,8 +80,8 @@ class PauseTests(unittest.TestCase):
         self.assertEqual(results(turn(0), cut(54), tool(100), turn(200, w1=20000)), [])   # compacted before the last work
 
     def test_boundaries_of_the_rules(self):
-        self.assertEqual((ic.START, ic.MIN_VERSION, ic.MIN_CONTEXT, ic.IDLE_WINDOW),
-                         ("2026-10-14", (2, 1, 290), 200000, (2700.0, 3900.0)))
+        self.assertEqual((ic.START, ic.MIN_VERSION, ic.MIN_VERSION_APPS, ic.MIN_CONTEXT, ic.IDLE_WINDOW),
+                         ("2026-10-14", (2, 1, 290), (2, 1, 314), 200000, (2700.0, 3900.0)))
 
     def test_summary(self):
         rows = list(ic.pauses(ic.ca.collect((o, False) for o in [turn(0), turn(120), cut(200, precomputed=True), turn(300, w1=20000)])))

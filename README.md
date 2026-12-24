@@ -13,11 +13,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-5CC8FF" alt="MIT licence"></a>
 </p>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/idle-dark.svg"><img src="assets/charts/idle-light.svg" width="100%" alt="Of 38 long breaks, 7 were caught in time, 7 compacted by hand and 24 missed."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/idle-dark.svg"><img src="assets/charts/idle-light.svg" width="100%" alt="Of 28 long breaks, 7 were caught in time, 6 compacted by hand and 15 missed."></picture>
 
 Claude Code keeps your conversation in a cache, which makes each turn cheap. On a subscription the cache lasts an hour by default. Come back later than that and your next message loads the whole conversation again at the full write price.
 
-Since October 2026, Claude Code tries to prevent this. It [compacts big sessions](https://claude.com/changelog/claude-code-idle-compaction) that you leave idle, just before the cache runs out. For one developer, it caught **7 of 38** long breaks from sessions of 200,000 tokens or more. Users in [two](https://github.com/anthropics/claude-code/issues/108789) open [bug reports](https://github.com/anthropics/claude-code/issues/105877) count low rates too.
+Since October 2026, Claude Code tries to prevent this. It [compacts big sessions](https://claude.com/changelog/claude-code-idle-compaction) that you leave idle, just before the cache runs out. For one developer, it caught **7 of 28** long breaks from sessions of 200,000 tokens or more. Users in [two](https://github.com/anthropics/claude-code/issues/108789) open [bug reports](https://github.com/anthropics/claude-code/issues/105877) count low rates too.
 
 ## Check yours
 
@@ -47,40 +47,43 @@ With `uvx`, `pingu` below is short for the full command above.
 
 ## What to do before you leave
 
-We took 25 very short breaks, on purpose, and counted the money.
+**Run `/compact` before a long break.** One command, about a third of the price of coming back cold. The exception: if you will need nearly all the old files again, just resume.
 
-<p align="center">
-  <img src="assets/hero.svg" width="100%" alt="Three penguins pull ice blocks sized by cost. Resume: $0.32. Compact first: $0.12. Handover note: $0.05.">
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/leave-dark.svg"><img src="assets/charts/leave-light.svg" width="100%" alt="Dot plot, four sessions per option. Median cost: resume 0.30 dollars, structured note 0.11, short note 0.10, keep warm for 4 hours 0.10, compact 0.09, compact with an instruction 0.09. Only resume and keep warm still knew the plain settings."></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/cost-dark.svg"><img src="assets/charts/cost-light.svg" width="100%" alt="Dot plot of 25 runs. Medians for resume, compact and note: 0.32, 0.12 and 0.05 dollars with no old files needed; 0.33, 0.21 and 0.16 with 3 of 12; 0.34, 0.40 and 0.40 with all 12."></picture>
+We built four long sessions, copied each one six times, and left each copy in a different way. Then we asked Claude 20 questions from memory and gave it a job to do.
 
-| When you come back, you will need | Do this | Against resuming |
+| Before you go | Against just resuming | What Claude forgot |
 |---|---|---|
-| None of the old files: a new piece of work | Handover note, new session | **85% cheaper** (4 runs) |
-| A few of them (3 of 12) | Handover note, new session | **50% cheaper** (3 runs) |
-| All of them | **Just resume** | The note cost 21% more (2 runs) |
+| `/compact` | **69% to 71% cheaper** | Plain settings it had read in files |
+| Handover note, then a new session | 64% to 66% cheaper | The same |
+| Keep the cache warm with small messages | 66% cheaper for 4 hours, 37% for 12 | Nothing we asked about |
 
-`/compact` before you leave is the middle option: 61% cheaper than resuming for a new piece of work, but still more than twice the price of the note.
+Every option kept every rule, decision and warning we asked about, and passed the coding task. So the test was still too easy to say which is *best*, only which is cheapest. If you need an exact value from a file afterwards, let Claude open the file again.
 
-Every finished run got the work right and remembered all five facts we had told it.
-
-**Expect less than 85% if you have a lot installed.** Our test sessions start at about 6,000 tokens. Plugins, connectors and long instruction files make a real one bigger. At 51,000 tokens, which is typical for our developer, the saving in this test would be about 50%.
-
-**What we mean by a handover note.** A file Claude writes for you *before* you leave, while the conversation is still cached. After the break you open a **new** session that starts by reading it. It is not a `/compact` summary, which stays in the old session, and not `CLAUDE.md`, which loads every time. Ours ran to 125 to 298 words. Before you go:
+**What we mean by a handover note.** A file Claude writes for you *before* you leave. After the break you open a **new** session that starts by reading it. It is handy when someone else takes over, or when you want to read and correct what is carried across:
 
 ```
 Write HANDOVER.md for a colleague who has not seen this conversation.
 Include every rule and fact needed to carry on this work. Keep it short.
 ```
 
-When you come back, start a new session:
+Then, in the new session: `Read HANDOVER.md first.`
 
-```
-Read HANDOVER.md first.
-```
+[Study 2 in full](docs/study-2.md).
 
-We do not know yet if a note is as *good* as resuming, only that it is cheaper. Nor do we know the best wording for one, or if it beats keeping the cache warm. [Study 2](docs/study-2-plan.md) is planned to find out.
+<details>
+<summary><b>Didn't you say a note was cheapest?</b></summary>
+
+<p align="center">
+  <img src="assets/hero.svg" width="100%" alt="Three penguins pull ice blocks sized by cost. Resume: $0.32. Compact first: $0.12. Handover note: $0.05.">
+</p>
+
+Yes, in our first test, and the penguins still show it. Those conversations held only five rules, so the notes were tiny. With real decisions to carry, notes got longer and `/compact` came out slightly ahead. The first test also showed when *not* to bother: if you will need nearly all the old files again, just resume.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/cost-dark.svg"><img src="assets/charts/cost-light.svg" width="100%" alt="Dot plot of 25 runs. Medians for resume, compact and note: 0.32, 0.12 and 0.05 dollars with no old files needed; 0.33, 0.21 and 0.16 with 3 of 12; 0.34, 0.40 and 0.40 with all 12."></picture>
+
+</details>
 
 On an API key the cache lasts 5 minutes by default and the safety net does not run, so a slow kettle is enough.
 
@@ -88,23 +91,25 @@ On an API key the cache lasts 5 minutes by default and the safety net does not r
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/breaks-dark.svg"><img src="assets/charts/breaks-light.svg" width="100%" alt="123 breaks by share of old files needed again: none 46, 1 to 25% 32, 26 to 50% 26, 51 to 75% 9, 76 to 100% 10."></picture>
 
-We checked 123 real breaks. After 63% of them, a quarter of the old files or fewer came up again, so by our rule the note is the default on cost. We have not shown that it is as good. It is a weaker default if you are coming back for a long push on the same work: there it was only 42%.
+We checked 123 real breaks. After 63% of them, a quarter of the old files or fewer came up again, so compacting or leaving a note is a sensible default. It is weaker if you are coming back for a long push on the same work: there it was only 42%.
 
 <details>
 <summary><b>How far can you trust this?</b></summary>
 
 It is small, and we would rather you knew how small.
 
-- The 38 and 123 breaks come from **one developer**, on a Mac, mostly in VS Code, and from few sessions. Resampling whole sessions gives rough ranges of 0% to 23% for the catch rate and 49% to 75% for the 63%. The true uncertainty is probably wider. Your rate may be very different. That is why there is a command.
-- pingu can see that a break was missed, not why. The session may have been closed, near a usage limit, on a version without the feature, or using changed settings. Our developer uses a larger auto-compact window than the default. In the 6 misses where we could check, the computer was awake.
+- The 28 and 123 breaks come from **one developer**, on a Mac, mostly in VS Code, and from few sessions. Resampling whole sessions gives rough ranges of 6% to 45% for the catch rate and 49% to 75% for the 63%. The true uncertainty is probably wider. Your rate may be very different. That is why there is a command.
+- pingu can see that a break was missed, not why. The session may have been closed, near a usage limit, or using changed settings. A bug that could skip it was fixed in version 2.1.332. Since then it caught 4 of 22. Our developer uses a larger auto-compact window than the default. In the 6 misses where we could check, the computer was awake.
+- We first published 7 of 38. Ten of those breaks were from before the feature reached VS Code, so that was unfair to Claude Code.
 - Claude Code deletes session files after 30 days without use, by default. So pingu mostly sees your last month, and nobody can rerun our exact count.
-- 25 finished runs in two tests, all on Claude Sonnet 5.5, in sessions of about 110,000 tokens. Costs are medians at list price.
+- 25 finished runs in Study 1 and 24 in Study 2, all on Claude Sonnet 5.5, in sessions of about 105,000 to 110,000 tokens. Costs are medians at list price.
+- Plugins, connectors and long instruction files make a new session bigger, so a handover note saves less if you have a lot installed.
 - We simulated the break: a 5-minute cache and a wait of five and a half minutes.
-- The tasks were easy. Nothing was answered wrong, so we cannot say which option loses quality first.
-- Claude had no search tool in the test. With search, going back to a few files should be cheaper than we measured.
-- We fixed the rules for winning before we saw any results, and we publish what did not fit. With 3 old files `/compact` came out 36% cheaper than resuming, but its summaries already held one of the three answers, so by our own rule it gets no verdict.
+- The tasks were easy. In both studies nothing we judged was lost, so we cannot say which option loses quality first.
+- Claude had no search tool in Study 1. With search, going back to a few files should be cheaper than we measured.
+- We fixed the rules for winning before we saw any results, and we publish what did not fit. In Study 1, with 3 old files, `/compact` came out 36% cheaper than resuming, but its summaries already held one of the three answers, so by our own rule it gets no verdict.
 
-[The study](docs/study.md), with methods and ranges. [Every run and failure](docs/results.md).
+[Study 1](docs/study.md) and [Study 2](docs/study-2.md), with methods and ranges. [Every run and failure](docs/results.md).
 
 </details>
 
@@ -120,8 +125,8 @@ The same developer's usage, up to 24 December 2026, from plain `pingu`. "After a
 |---|---|
 | `pingu.py` | The three commands above |
 | [`analyzer/`](analyzer/) | The code behind it, and separate scripts that check it |
-| [`bench/`](bench/) | The break tests. They make real Claude calls, only when you add `--approved`, and send only their own made-up files. About $6 to $7 at list price |
-| [`docs/`](docs/) | [The study](docs/study.md), every result, and the plan for each test |
+| [`bench/`](bench/) | The break tests. They make real Claude calls, only when you add `--approved`, and send only their own made-up files. About $5 to $9 each at list price |
+| [`docs/`](docs/) | [Study 1](docs/study.md), [Study 2](docs/study-2.md), every result, and the plan for each test |
 
 ## Other tools
 

@@ -1,6 +1,6 @@
 # Study 2: which way of leaving keeps the work intact, and what does it cost?
 
-Written 2026-12-24, before block 1. The design changed after a pilot: see [Changes after the pilot](#changes-after-the-pilot). Some things changed after block 1 started: see [Changes after block 1 started](#changes-after-block-1-started).
+**Finished: read [the results](study-2.md).** Written 2026-12-24, before block 1. The design changed after a pilot: see [Changes after the pilot](#changes-after-the-pilot). Some things changed after block 1 started: see [Changes after block 1 started](#changes-after-block-1-started).
 
 ## Why
 

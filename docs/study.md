@@ -1,12 +1,12 @@
 # Coming back to a long Claude Code session: what it costs and what helps
 
-Study 1. Data cut-off: 24 December 2026, 03:48 UTC. Next: [Study 2, planned](study-2-plan.md).
+Study 1. Data cut-off: 24 December 2026, 03:48 UTC. Next: [Study 2](study-2.md), which replaces the advice here on what to do before a break.
 
 ## Summary
 
 - **Question.** What is the cheapest way to leave a long session for longer than its cache lasts, and carry on afterwards without losing anything?
 - **Method.** Two observational studies of one developer's sessions, one controlled test with 25 runs, and one simulation.
-- **Findings.** Claude Code's own fix caught 7 of 38 long breaks. After 63% of breaks, a quarter of the old files or fewer came up again. In the test, a handover note cost 85% less than resuming when no old files were needed, 50% less when 3 of 12 were, and 21% more when all 12 were.
+- **Findings.** Claude Code's own fix caught 7 of 28 long breaks. After 63% of breaks, a quarter of the old files or fewer came up again. In the test, a handover note cost 85% less than resuming when no old files were needed, 50% less when 3 of 12 were, and 21% more when all 12 were.
 - **Limits.** One developer, one test model, small numbers, and tasks too easy to show a loss of quality. So we can say what was cheap here. We cannot yet say what is best.
 
 ## 1. Terms
@@ -53,11 +53,11 @@ What it is not: a `/compact` summary (which stays in the same session), `CLAUDE.
 
 ## 3. Does the built-in fix catch it?
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/charts/idle-dark.svg"><img src="../assets/charts/idle-light.svg" width="100%" alt="Of 38 long breaks, 7 were caught in time, 7 compacted by hand and 24 missed."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/charts/idle-dark.svg"><img src="../assets/charts/idle-light.svg" width="100%" alt="Of 28 long breaks, 7 were caught in time, 6 compacted by hand and 15 missed."></picture>
 
 **Method.** Every break of over an hour from a session of 200,000 tokens or more, with no work still running and no script on either side. [Rules](idle-check-plan.md).
 
-**Result.** 7 of 38, or 18%. The 38 breaks come from only 8 sessions, so the range is wide: **0% to 23%** (95%, resampling whole sessions). With so few sessions, the true uncertainty is probably wider. All 24 missed breaks were followed by a reload of about 90% or more of the context. We cannot see why they were missed.
+**Result.** 7 of 28, or 25%. The 28 breaks come from only 7 sessions, so the range is wide: **6% to 45%** (95%, resampling whole sessions). With so few sessions, the true uncertainty is probably wider. A bug that could skip it was [fixed in 2.1.332](https://code.claude.com/docs/en/changelog). Since then it caught 4 of 22. All 15 missed breaks were followed by a reload of about 90% or more of the context. We cannot see why they were missed.
 
 ## 4. Did this developer need the old files?
 
@@ -98,7 +98,7 @@ A small message sent before the hour is up resets the cache timer. Reading cache
 
 **Method.** Arithmetic on the same 123 breaks: one message every 55 minutes, 50 tokens of output each, stopping after a set number of hours. **This is a simulation.** It assumes every message arrives in time, which needs an open session and a computer that is awake. It leaves out sessions you never return to, which would still use up messages until the limit, and any message sent just before you return. The note estimate also leaves out notes for sessions you never reopen. We chose 12 hours after seeing this curve, so it is a best case.
 
-**Result.** Keeping warm for up to 12 hours would have cost 33% of what reloading cost. A note before every break is estimated at 27%. The costs are close, and keeping warm loses no context. So it may be the better choice, but it is untested. It also uses your plan's allowance while you are away.
+**Result.** Keeping warm for up to 12 hours would have cost 33% of what reloading cost. A note before every break is estimated at 27%. The costs are close, and keeping warm loses no context. So it may be the better choice, but it was untested here. [Study 2](study-2.md) tried it in a short simulated break. It also uses your plan's allowance while you are away.
 
 ## 7. What we can and cannot say
 
@@ -107,9 +107,9 @@ A small message sent before the hour is up resets the cache timer. Reading cache
 | Resuming after the cache expires is expensive in long sessions | Well supported, here and elsewhere |
 | Idle compaction misses many breaks | Supported for one developer. [Two](https://github.com/anthropics/claude-code/issues/108789) [bug reports](https://github.com/anthropics/claude-code/issues/105877) agree |
 | A note is cheaper than resuming when few old files are needed | Supported in a small test on one model |
-| A note is as good as resuming | **Unknown.** Our tasks were too easy |
-| The best wording for a note | **Unknown.** We tried one |
-| Keeping the cache warm beats a note | **Unknown.** Simulated only |
+| A note is as good as resuming | **Not shown.** [Study 2](study-2.md) found no loss on what we judged, but was still too easy. Both notes and summaries lose plain settings read in files |
+| The best wording for a note | **Unknown.** Two did equally well in Study 2 |
+| Keeping the cache warm beats a note | About the same cost for 4 hours in Study 2, and it kept everything we asked about. Dearer for longer. Not tested over real hours |
 
 ## 8. Threats to validity
 
@@ -118,8 +118,8 @@ A small message sent before the hour is up resets the cache timer. Reading cache
 - **File names stand in for need.** Claude can use what it read without naming the file, and can name a file it does not need.
 - **Fresh sessions were small in the test**, at about 6,000 tokens. At this developer's real size, about 51,000, the 85% saving would be about 50%.
 - **A short cache stood in for a long one.** The 1-hour cache costs more to write, so real reloads cost more than in our test.
-- **Checks after the fact.** The idle check was defined after a rough first count. The first published rules were corrected once, after review. Both are recorded in its plan.
-- **`/compact` may look too dear here.** It cost about $0.10 to run in our test, right after files had been read. In a later pilot, after a message that read no files, it cost $0.04 to $0.05. That could close much of its gap to the note.
+- **Checks after the fact.** The idle check was defined after a rough first count and corrected twice. The second time, we had been counting breaks from before the feature reached VS Code: 7 of 38 became 7 of 28. All of this is recorded in its plan.
+- **`/compact` may look too dear here.** It cost about $0.10 to run in our test, right after files had been read. In a later pilot, after a message that read no files, it cost $0.04 to $0.05. That could close much of its gap to the note. In [Study 2](study-2.md) it did: `/compact` came out cheaper.
 - **Conflicting evidence.** [Another test](https://dev.to/rulestack/claude-codes-compact-cost-006-at-136k-tokens-with-a-warm-cache-9x-that-cold-and-clear-sent-85f) found a note dearer than `/compact`, by about a third at 136,000 tokens. Its notes took two requests to write and its fresh sessions started at about 15,000 tokens. It did not test resuming a session.
 
 ## 9. Repeat it

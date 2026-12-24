@@ -11,7 +11,7 @@ Since October 2026, Claude Code [compacts a long conversation](https://claude.co
 A pause **counts** when all of these are true:
 
 - it is over 60 minutes between two responses in the main conversation, with no subagent response or tool result in the last 60 of them
-- it started on or after 14 October 2026, in Claude Code 2.1.290 or later
+- it started on or after 14 October 2026, in Claude Code 2.1.290 or later in the terminal, or 2.1.314 or later in VS Code and the desktop app, which got the feature later ([changelog](https://code.claude.com/docs/en/changelog))
 - the last response before it had at least 200,000 tokens of context, on the 1-hour cache
 - neither side of it was a script (`claude -p` or the Agent SDK), where the feature does not run
 - you did not compact by hand in the first 60 minutes after the last sign of work, and nothing was compacted before it
@@ -29,11 +29,13 @@ Each one gets one result:
 
 A review on the same day found two ways the first count was unfair to Claude Code. It counted breaks that ended when a script resumed the session, and gaps where a subagent or a long command was still running. Both are now left out. The rules above are the corrected ones. The first count was 10 of 71. The corrected one is 7 of 38. Part of that drop has another cause: Claude Code deleted the older session files between the two counts.
 
+**A second correction, later the same day.** We had been counting from version 2.1.290 everywhere. The feature reached VS Code and the desktop app only in 2.1.314. Ten breaks were from before that, so they could not have been caught. The corrected count is **7 of 28**. The published 7 of 38 was unfair to Claude Code.
+
 ## Limits known in advance
 
 - It cannot see why a pause was missed. A sleeping computer, a closed session and being near a usage limit all look the same here.
 - Claude Code deletes session files after 30 days without use, by default. So this mostly sees the last month, plus older breaks in sessions you still use.
 - If Claude was waiting for your answer or permission, your reply can look like a tool result. That break is left out.
 - Pauses that never ended (you did not come back) are not counted.
-- The feature was switched on in stages. A break can be counted before it reached your app.
+- A bug could skip the feature until 2.1.332. Breaks from before that fix are still counted.
 - `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` and `idleCompaction: false` are not visible in the session files. If you changed either, the count is wrong for you.
