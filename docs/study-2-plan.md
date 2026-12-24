@@ -53,10 +53,10 @@ Then the task: write a small config for one module, chosen at random. It needs s
 ## Design
 
 - **Blocks.** Each block builds one session, then copies it (`--resume` with `--fork-session`) for every option. So all six start from the same conversation, and each block is its own comparison.
-- **Order inside a block.** Prepare `compact`, `compact-keep` and both notes while the cache is warm. Run `warm` next, before the cache expires: two messages, 240 seconds apart, then its task. Run the other five in shuffled order, each after 330 seconds with no calls. Log cache reads on every first call. If one shows the conversation was still cached, discard the block before scoring quality.
+- **Order inside a block.** Prepare `compact`, `compact-keep` and both notes while the cache is warm. Run `warm` next, before the cache expires: two messages, 240 seconds apart, then the questions and its task. Run the other five in shuffled order, each after 330 seconds with no calls. Log cache reads on every first call. If one shows the conversation was still cached, discard the block before scoring quality.
 - **Files.** Before each option, the working folder is restored to its state at the end of the build, at the same path. Only a note option sees its own HANDOVER.md.
 - **Size.** Up to 5 blocks of six options. The budget probably allows 4.
-- **Pilot.** One extra block runs first, to check the kit and the difficulty. It never counts. If every option gets 95% or more in it, the conversation is made harder and this file says how, before block 1.
+- **Pilot.** One extra block runs first, to check the kit and the difficulty. It never counts. Two ran: see below. If every option gets 95% or more in it, the conversation is made harder and this file says how, before block 1.
 - **Model.** Claude Sonnet 5.5, as in Study 1.
 
 ## What we measure
@@ -71,7 +71,7 @@ Then the task: write a small config for one module, chosen at random. It needs s
 |---|---|
 | Valid | At least 4 full blocks. `resume` gets 80% or more of the judged facts |
 | Still too easy | Every option gets 95% or more. Then we report cost only, and make it harder |
-| Judged facts | `said`, `reversed` and `file_warning`: 15 per block. `file_value` is reported but decides nothing, because you can search for a setting you need, but not for a warning you do not know about. We chose this after pilot 2 and the second check, which had already shown notes losing the warnings, so it largely decides the verdict on notes. We will also publish the verdict on all 20 facts, and on stated facts alone |
+| Judged facts | `said`, `reversed` and `file_warning`: 15 per block. `file_value` is reported but decides nothing, because you can search for a setting you need, but not for a warning you do not know about. We chose this after pilot 2 and the second check, which had already shown notes losing the warnings, so it largely decides the verdict on notes. We will also publish the verdict on all 20 facts, and on stated facts alone. All three use the same rules. The judged facts give the main verdict |
 | Keeps the work intact | Judged facts right no more than 10 points below `resume`, and at most 1 fewer hidden-test pass |
 | Winner | The cheapest median among options that keep the work intact |
 | Break length for `warm` | Scored for a 4-hour break: its cost after the break, plus four messages at the mean measured price. We also report 8 and 12 hours |
@@ -83,7 +83,7 @@ Ranges come from resampling blocks. With 4 blocks (60 judged facts per option) t
 
 ## What we expect
 
-Written down so that we can be wrong in public, after the pilots and before block 1. Everything the user said survives in every option. Both notes lose most file warnings. `/compact` keeps most of them. Everything except `resume` and `warm` loses the plain values. `warm` matches `resume` and is far cheaper for a break of a few hours. If so, the note, which Study 1 favoured on cost, does not keep the work intact.
+Written down so that we can be wrong in public, after the pilots and before block 1. Everything the user said survives in every option. Both notes lose most file warnings. `/compact` keeps most of them. Everything except `resume` and `warm` loses the plain values. `warm` matches `resume` and is far cheaper for a break of a few hours. If so, the note, which Study 1 favoured on cost, does not keep the work intact by our rule.
 
 ## Cost
 

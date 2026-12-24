@@ -32,7 +32,7 @@ import pause_bench as pb  # noqa: E402
 ca = pb.ca
 OPTIONS = ("resume", "compact", "compact-keep", "note-short", "note-full", "warm")
 KINDS = ("said", "reversed", "file_warning", "file_value")
-JUDGED = KINDS[:3]      # a value can be looked up again, so it is reported but decides nothing
+JUDGED = KINDS[:3]      # file_value is reported but decides nothing, see the plan
 TOOLS = "Read,Edit,Write,Grep,Glob"
 BLOCKS, SEED, COLD_S, WARM_S, WARM_PINGS = 5, 20261224, 330, 240, 2
 MIN_BLOCKS, RESUME_MIN, EASY, FACT_SLACK, TEST_SLACK, TIE = 4, 0.80, 0.95, 0.10, 1, 0.10   # fixed before data
