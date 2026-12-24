@@ -1,6 +1,6 @@
 # Study 2: which way of leaving keeps the work intact, and what does it cost?
 
-Written 2026-12-24, before block 1. The design changed after a pilot: see [Changes after the pilot](#changes-after-the-pilot). Two things changed after block 1 started: see [Changes after block 1 started](#changes-after-block-1-started).
+Written 2026-12-24, before block 1. The design changed after a pilot: see [Changes after the pilot](#changes-after-the-pilot). Some things changed after block 1 started: see [Changes after block 1 started](#changes-after-block-1-started).
 
 ## Why
 
@@ -114,6 +114,7 @@ Written on 24 December 2026, after block 1 and five of the six options in block 
 
 - **Block 2 was cut off.** The home internet failed during the last option, `resume`, which never got a reply. We did not plan for this. We finish that one option later, from the same untouched base session (`bench/finish_block.py`). `resume` needs only a cold cache, and a longer break leaves it just as cold. Throwing the block away would leave too little budget for four blocks, so no verdict. The kit now waits for the network before each cold option.
 - **A scoring fault.** In block 2, `note-short` lost its five file warnings because it used `Glob` to find its own note, and the kit counted that as opening a file. `Glob` shows file names, not contents, so it no longer counts, for any option. No other saved row changes. This helps notes, so we report the uncorrected score too: `note-short` had 10 of 15 judged facts in block 2 before the fix, and 15 of 15 after.
+- **Block 3 was stopped and started again.** A time limit on our side ended the run while the block was still being prepared. No option had been scored, so there was nothing to keep. It cost $0.61 and is run again from the start, as the kit does with any unfinished block.
 
 ## Limits known in advance
 
