@@ -71,6 +71,7 @@ def pauses(col):
                 continue
             again = 0 if cuts else cs.recached_tokens(prev, cur)
             yield {"session": sid, "left": left, "back": back, "result": result(cuts, left),
+                   "day": cur["ts"][:10], "version": prev["version"], "context": prev["in"] + cs.cached(prev),
                    "usd": again * (ca.write_price(cur) or 0), "reloaded": again / (prev["in"] + cs.cached(prev))}
 
 

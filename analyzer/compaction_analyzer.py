@@ -252,6 +252,13 @@ def iter_objs(root):
     iter_objs.bad = bad
 
 
+def before(objs, until):
+    """Drop entries written at or after `until` (an ISO time in UTC), so a dated count can be repeated."""
+    for o, sub in objs:
+        if not isinstance(o.get("timestamp"), str) or o["timestamp"] < until:
+            yield o, sub
+
+
 # ----------------------------------------------------------------- analysis
 def collect(objs):
     """Single pass. Returns dict of raw collections (turns deduped by message id,

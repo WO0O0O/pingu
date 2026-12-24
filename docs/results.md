@@ -1,5 +1,7 @@
 # Results so far
 
+This is the full record, run by run. For the short version with charts and ranges, read [the study](study.md).
+
 ## Pause test: what is the cheapest way to come back?
 
 Plan and decision numbers: [pause-test-plan.md](pause-test-plan.md), written before the runs. Run on 23 December 2026 with Claude Code 2.1.352 and `claude-sonnet-5-5`.
@@ -62,7 +64,7 @@ All 13 finished runs filled in the table correctly and scored 5 of 5 on recall.
 
 Definitions: [idle-check-plan.md](idle-check-plan.md). A rough count had been seen before they were written, so this is a count, not a test with a pass mark. Data: one developer, 14 October to 24 December 2026, VS Code on a Mac.
 
-**Result: idle compaction caught 7 of 38 long breaks from sessions of 200,000 tokens or more (18%).**
+**Result: idle compaction caught 7 of 38 long breaks from sessions of 200,000 tokens or more (18%).** Those breaks come from 8 sessions, so the range is 0% to 23% when whole sessions are resampled.
 
 | What happened | Breaks |
 |---|---|
@@ -90,7 +92,7 @@ Our break tests used sessions of about 110,000 tokens. Idle compaction starts at
 
 ## Real breaks: do you need the old files when you come back?
 
-Plan and decision numbers: [real-breaks-plan.md](real-breaks-plan.md), written before looking. Data: 124 breaks in 17 sessions from the same developer, a snapshot from 24 December 2026. A first look the day before, with files that have since been deleted, had 134 breaks and gave 60%.
+Plan and decision numbers: [real-breaks-plan.md](real-breaks-plan.md), written before looking. Data: 123 breaks in 16 sessions from the same developer, up to 03:48 UTC on 24 December 2026. A first look the day before, with files that have since been deleted, had 134 breaks and gave 60%.
 
 **Result: after 63% of breaks, a quarter of the old files or fewer were needed again. That is over the 50% line, so by our plan the note is the right default.**
 
@@ -98,20 +100,22 @@ Plan and decision numbers: [real-breaks-plan.md](real-breaks-plan.md), written b
 |---|---|---|
 | None (in 12 of these there were no old files) | 46 | 37% |
 | Up to a quarter | 32 | 26% |
-| More than a quarter, under three quarters | 36 | 29% |
+| More than a quarter, under three quarters | 35 | 28% |
 | Three quarters or more | 10 | 8% |
 
-"Needed" is the wide count: the file's name appears anywhere in what Claude wrote or ran afterwards. Counting only files that were opened again, 95% of breaks needed a quarter or fewer. Files read only through shell commands are not counted as old files.
+"Needed" is the wide count: the file's name appears anywhere in what Claude wrote or ran afterwards. Counting only files that were opened again, 96% of breaks needed a quarter or fewer. Files read only through shell commands are not counted as old files.
 
 **Where it gets weaker.** The longer you work after a break, the more old files come up. After breaks followed by 50 steps or more, only 42% needed a quarter or fewer (38 breaks). That is below our 50% line, so for a long push on the same work the answer is "it depends".
 
-Other cuts, added after the first look: 58% without the busiest session, 54% if every session counts once, 55% for breaks with at least 4 old files and 10 steps after.
+Because breaks in one session are alike, the 63% is uncertain: 49% to 75% when whole sessions are resampled. The low end is just under our 50% line.
+
+Other cuts, added after the first look: 59% without the busiest session, 58% if every session counts once, 55% for breaks with at least 4 old files and 10 steps after.
 
 **Estimated saving.** Leaving a note before every one of these breaks would have cost about 73% less than reloading. This is arithmetic, not a test. It includes the real size of a fresh session for this developer (a median of about 51,000 tokens) and reading the needed files again. It assumes the note was written before the cache expired. Some of these breaks ended when a script resumed the session, and some may be gaps where a long command was running.
 
 ## Where one developer's usage went
 
-Data: one developer's Claude Code sessions, 11 October to 23 December 2026. 25 sessions, about 21,000 model responses, heavy subagent use. Costs are list-price equivalents, not what a subscription was charged. The figures are a snapshot from 23 December 2026. Later runs the same day gave 21.1% and 21.7% (the README shows the last one), because work went on in open sessions.
+Data: one developer's Claude Code sessions, 11 October to 23 December 2026. 25 sessions, about 21,000 model responses, heavy subagent use. Costs are list-price equivalents, not what a subscription was charged. The figures are a snapshot from 23 December 2026. Later runs the same day gave 21.1% and 21.7%, because work went on in open sessions. By the cut-off for [the study](study.md), 24 December, it was 24.0%, after Claude Code had deleted older sessions.
 
 ## Test 0b: how much cost is re-caching?
 

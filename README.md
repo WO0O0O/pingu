@@ -13,9 +13,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-5CC8FF" alt="MIT licence"></a>
 </p>
 
-<p align="center">
-  <img src="assets/idle.svg" width="100%" alt="38 long breaks as penguins. Caught in time: 7. Compacted by hand: 7. Missed and paid again: 24.">
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/idle-dark.svg"><img src="assets/charts/idle-light.svg" width="100%" alt="Of 38 long breaks, 7 were caught in time, 7 compacted by hand and 24 missed."></picture>
 
 Claude Code keeps your conversation in a cache, which makes each turn cheap. On a subscription the cache lasts an hour by default. Come back later than that and your next message loads the whole conversation again at the full write price.
 
@@ -55,6 +53,8 @@ We took 25 very short breaks, on purpose, and counted the money.
   <img src="assets/hero.svg" width="100%" alt="Three penguins pull ice blocks sized by cost. Resume: $0.32. Compact first: $0.12. Handover note: $0.05.">
 </p>
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/cost-dark.svg"><img src="assets/charts/cost-light.svg" width="100%" alt="Dot plot of 25 runs. Medians for resume, compact and note: 0.32, 0.12 and 0.05 dollars with no old files needed; 0.33, 0.21 and 0.16 with 3 of 12; 0.34, 0.40 and 0.40 with all 12."></picture>
+
 | When you come back, you will need | Do this | Against resuming |
 |---|---|---|
 | None of the old files: a new piece of work | Handover note, new session | **85% cheaper** (4 runs) |
@@ -67,7 +67,7 @@ Every finished run got the work right and remembered all five facts we had told 
 
 **Expect less than 85% if you have a lot installed.** Our test sessions start at about 6,000 tokens. Plugins, connectors and long instruction files make a real one bigger. At 51,000 tokens, which is typical for our developer, the saving in this test would be about 50%.
 
-**The note.** Before you go:
+**What we mean by a handover note.** A file Claude writes for you *before* you leave, while the conversation is still cached. After the break you open a **new** session that starts by reading it. It is not a `/compact` summary, which stays in the old session, and not `CLAUDE.md`, which loads every time. Ours ran to 125 to 298 words. Before you go:
 
 ```
 Write HANDOVER.md for a colleague who has not seen this conversation.
@@ -80,22 +80,22 @@ When you come back, start a new session:
 Read HANDOVER.md first.
 ```
 
+We do not know yet if a note is as *good* as resuming, only that it is cheaper. Nor do we know the best wording for one, or if it beats keeping the cache warm. [Study 2](docs/study-2-plan.md) is planned to find out.
+
 On an API key the cache lasts 5 minutes by default and the safety net does not run, so a slow kettle is enough.
 
 ## Which case are you?
 
-<p align="center">
-  <img src="assets/breaks.svg" width="100%" alt="124 breaks as penguins. Old files needed again: none after 46, a quarter or fewer after 32, some after 36, nearly all after 10.">
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/breaks-dark.svg"><img src="assets/charts/breaks-light.svg" width="100%" alt="123 breaks by share of old files needed again: none 46, 1 to 25% 32, 26 to 50% 26, 51 to 75% 9, 76 to 100% 10."></picture>
 
-We checked 124 real breaks. After 63% of them, a quarter of the old files or fewer came up again, so the note is a good default. It is a weaker one if you are coming back for a long push on the same work: there it was only 42%.
+We checked 123 real breaks. After 63% of them, a quarter of the old files or fewer came up again, so by our rule the note is the default on cost. We have not shown that it is as good. It is a weaker default if you are coming back for a long push on the same work: there it was only 42%.
 
 <details>
 <summary><b>How far can you trust this?</b></summary>
 
 It is small, and we would rather you knew how small.
 
-- The 38 and 124 breaks come from **one developer**, on a Mac, in VS Code. Your rate may be very different. That is why there is a command.
+- The 38 and 123 breaks come from **one developer**, on a Mac, mostly in VS Code, and from few sessions. Resampling whole sessions gives rough ranges of 0% to 23% for the catch rate and 49% to 75% for the 63%. The true uncertainty is probably wider. Your rate may be very different. That is why there is a command.
 - pingu can see that a break was missed, not why. The session may have been closed, near a usage limit, on a version without the feature, or using changed settings. Our developer uses a larger auto-compact window than the default. In the 6 misses where we could check, the computer was awake.
 - Claude Code deletes session files after 30 days without use, by default. So pingu mostly sees your last month, and nobody can rerun our exact count.
 - 25 finished runs in two tests, all on Claude Sonnet 5.5, in sessions of about 110,000 tokens. Costs are medians at list price.
@@ -104,17 +104,15 @@ It is small, and we would rather you knew how small.
 - Claude had no search tool in the test. With search, going back to a few files should be cheaper than we measured.
 - We fixed the rules for winning before we saw any results, and we publish what did not fit. With 3 old files `/compact` came out 36% cheaper than resuming, but its summaries already held one of the three answers, so by our own rule it gets no verdict.
 
-[Every number, limit and failed run](docs/results.md).
+[The study](docs/study.md), with methods and ranges. [Every run and failure](docs/results.md).
 
 </details>
 
 ## Where the usage went
 
-<p align="center">
-  <img src="assets/usage.svg" width="100%" alt="Output of pingu.py on one developer's sessions: 21.7% of cost was context loaded a second time.">
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/charts/usage-dark.svg"><img src="assets/charts/usage-light.svg" width="100%" alt="24% of usage was context loaded a second time: 20.6% after a break, 2.2% with no visible cause, 1.2% after switching model."></picture>
 
-The same developer's usage over ten weeks, from plain `pingu`.
+The same developer's usage, up to 24 December 2026, from plain `pingu`. "After a break" includes short gaps inside subagents, which use a 5-minute cache.
 
 ## What is in here
 
@@ -123,7 +121,7 @@ The same developer's usage over ten weeks, from plain `pingu`.
 | `pingu.py` | The three commands above |
 | [`analyzer/`](analyzer/) | The code behind it, and separate scripts that check it |
 | [`bench/`](bench/) | The break tests. They make real Claude calls, only when you add `--approved`, and send only their own made-up files. About $6 to $7 at list price |
-| [`docs/`](docs/) | Results, and the plan for each test |
+| [`docs/`](docs/) | [The study](docs/study.md), every result, and the plan for each test |
 
 ## Other tools
 

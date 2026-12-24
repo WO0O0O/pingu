@@ -169,13 +169,15 @@ class Claude:
         with self.ledger.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(usd) + "\n")
 
-    def ask(self, prompt, folder, sid, new):
+    def ask(self, prompt, folder, sid, new, fork=None):
+        """Returns (reply, USD of this call). `fork` copies that session into the new id `sid`."""
         if self.spent >= self.a.max_total_usd:
             raise BudgetReached("spent %.2f USD" % self.spent)
+        cap = max(min(CALL_CAP, getattr(self.a, "hard_stop_usd", float("inf")) - self.spent), 0.01)     # counts this call only, also for a copy
         cmd = [self.a.claude_bin, "-p", prompt, "--output-format", "json", "--model", self.a.model,
                "--safe-mode", "--strict-mcp-config", "--tools", "Read,Edit,Write",
-               "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--max-budget-usd", str(CALL_CAP),
-               "--session-id" if new else "--resume", sid]
+               "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--max-budget-usd", "%.4f" % cap,
+               *(["--resume", fork, "--fork-session"] if fork else []), "--session-id" if new or fork else "--resume", sid]
         env = dict(os.environ, CLAUDE_CODE_PROMPT_CACHE_TTL="5m", DISABLE_AUTO_COMPACT="1")
         self.charge(CALL_CAP)
         try:
@@ -185,7 +187,8 @@ class Claude:
             total = float(out["total_cost_usd"])
         except (subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
             raise RunFailed("no readable reply")
-        step = total - self.totals.get(sid, 0.0)
+        # A copied session's running total starts from its parent's (checked with real calls on 2026-12-24).
+        step = total - self.totals.get(fork or sid, 0.0)
         if step < 0:
             raise RunFailed("reported cost went down, so it is not a running total")
         self.totals[sid] = total
@@ -194,6 +197,7 @@ class Claude:
             raise RunFailed("command failed")
         if out.get("session_id") not in (None, sid):
             raise RunFailed("session id changed")
+        self.last_usage = out.get("usage") or {}
         return out.get("result") or "", step
 
 

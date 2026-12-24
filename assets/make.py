@@ -1,4 +1,4 @@
-"""Draws every image in this folder. Standard library only.
+"""Draws the logo and the animated hero. The charts are in charts.py. Standard library only.
 
     python3 assets/make.py
 
@@ -109,84 +109,11 @@ def hero(h=640, corner=28):
                "Three penguins pull ice blocks sized by cost. Resume 0.32 dollars, compact first 0.12, handover note 0.05")
 
 
-# One real run of `python3 pingu.py`, 23 December 2026. True marks context loaded a second time.
-USAGE = [("Reading cached context", 32.2, False), ("Claude's output", 23.8, False), ("Caching new content", 19.1, False),
-         ("Again: after a pause", 12.7, True), ("Again: gaps inside subagents", 5.1, True),
-         ("Again: switched model", 1.5, True), ("Again: other", 2.4, True), ("Starting up, compaction, input", 3.2, False)]
-
-
-def terminal():
-    w, h, cmd = 1280, 640, "python3 pingu.py"
-    out = ['<rect width="%d" height="%d" rx="28" fill="%s"/><path d="M0 60V28a28 28 0 0 1 28-28h1224a28 28 0 0 1 28 28v32Z" '
-           'fill="%s"/>' % (w, h, NIGHT, INK)]
-    out += ['<circle cx="%d" cy="30" r="9" fill="%s"/>' % (38 + i * 30, c) for i, c in enumerate(("#FF6B5E", BEAK, "#4FD18B"))]
-    out.append('<text class="m" x="60" y="114" font-size="25" fill="%s">&gt;</text>' % BEAK)
-    for i, ch in enumerate(cmd):
-        out.append('<text class="m in" style="--d:%.2fs" x="%d" y="114" font-size="25" fill="%s">%s</text>'
-                   % (0.3 + i * 0.06, 92 + i * 15, SNOW, ch))
-    top = max(v for _, v, _ in USAGE)
-    for i, (label, v, again) in enumerate(USAGE):
-        y, d = 176 + i * 45, 1.6 + i * 0.12
-        out.append('<g class="in" style="--d:%.2fs"><text class="m" x="60" y="%d" font-size="22" fill="%s">%s</text>'
-                   '<text class="m" x="1220" y="%d" font-size="22" text-anchor="end" fill="%s">%.1f%%</text></g>'
-                   '<rect class="bar" style="--d:%.2fs" x="490" y="%d" width="%.1f" height="24" rx="5" fill="%s"/>'
-                   % (d, y, BEAK if again else SNOW, label, y, BEAK if again else SNOW, v, d, y - 18, 620 * v / top,
-                      BEAK if again else SKY))
-    out.append('<g class="in" style="--d:2.9s"><text class="d" x="60" y="592" font-size="40" fill="%s">21.7%% was context I had '
-               'already paid to load.</text></g>' % BEAK)
-    css = (fonts() + ".in{animation:in 10s var(--d) both infinite}@keyframes in{0%{opacity:0}1%,100%{opacity:1}}"
-           ".bar{transform-box:fill-box;transform-origin:0 50%;animation:ba 10s var(--d) cubic-bezier(.2,.7,.2,1) both infinite}"
-           "@keyframes ba{0%{transform:scaleX(0)}9%,100%{transform:none}}")
-    return svg(w, h, "".join(out), css + CALM, "Terminal output of pingu: 21.7 percent of cost was context loaded a second time")
-
-
-# Counts from docs/results.md. One penguin is one break.
-def crowd(title, sub, groups, foot, colour, label):
-    """A picture where every break is a penguin. groups: (name, count, mood, colour)."""
-    w, h = 1280, 640
-    out = ['<defs>' + "".join('<g id="p%d">%s</g>' % (i, penguin(m, rim=True).replace(ICE, c).replace("cur", "still"))
-                              for i, (_, _, m, c) in enumerate(groups)) + '</defs><rect width="%d" height="%d" rx="28" fill="%s"/>' % (w, h, NIGHT)]
-    out.append('<text class="d" x="60" y="98" font-size="52" fill="%s">%s</text>' % (SNOW, title))
-    out.append('<text class="m" x="62" y="138" font-size="20" fill="%s">%s</text>' % (DIM, sub))
-    per = 25 if sum(g[1] for g in groups) > 90 else 12
-    size = 890 / per
-    lines = sum(-(-g[1] // per) for g in groups)
-    step = min(size * 1.19, (392 - 18 * (len(groups) - 1)) / lines)
-    size = min(size, step * 1.06)
-    y, k = 172, 0
-    for i, (name, count, _, c) in enumerate(groups):
-        out.append('<text class="d" x="60" y="%d" font-size="25" fill="%s">%s</text><text class="m" x="60" y="%d" font-size="18" '
-                   'fill="%s">%d breaks</text>' % (y + 26, c, name, y + 52, DIM, count))
-        for j in range(count):
-            out.append('<use class="in" style="--d:%.2fs" href="#p%d" transform="translate(%.1f %.1f) scale(%.3f)"/>'
-                       % (0.4 + k * 0.012, i, 350 + j % per * size, y + j // per * step, 0.17 * step / 44))
-            k += 1
-        y += max(-(-count // per) * step, 60) + 18
-    out.append('<text class="d" x="60" y="604" font-size="34" fill="%s">%s</text>' % (colour, foot))
-    css = fonts() + ".in{animation:in 10s var(--d) both infinite}@keyframes in{0%{opacity:0}2%,100%{opacity:1}}"
-    return svg(w, h, "".join(out), css + CALM, label)
-
-
-def idle():
-    return crowd("Claude Code has a safety net for breaks.",
-                 "38 long breaks from big sessions, one developer. One penguin is one break.",
-                 [("caught in time", 7, "smug", SKY), ("I compacted by hand", 7, "calm", ICE), ("missed, paid again", 24, "strain", BEAK)],
-                 "It caught 7 of my 38.", BEAK, "38 long breaks: idle compaction caught 7, 7 were compacted by hand, 24 were missed")
-
-
-def breaks():
-    return crowd("I came back. What did I need?",
-                 "124 real breaks from Claude Code. One penguin is one break. Old files needed again:",
-                 [("none", 46, "smug", SKY), ("a quarter or fewer", 32, "smug", SKY), ("some", 36, "calm", ICE), ("nearly all", 10, "strain", BEAK)],
-                 "6 in 10 needed a quarter of the old files, or fewer.", SKY,
-                 "124 breaks: 46 needed no old files, 32 a quarter or fewer, 36 some, 10 nearly all")
-
-
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--wide":      # square corners, 16:9, for video and social cards
         pathlib.Path(sys.argv[2]).write_text(hero(720, 0), encoding="utf-8")
         return
-    for name, draw in (("logo", logo), ("hero", hero), ("usage", terminal), ("breaks", breaks), ("idle", idle)):
+    for name, draw in (("logo", logo), ("hero", hero)):
         (HERE / (name + ".svg")).write_text(draw(), encoding="utf-8")
         print("wrote", name + ".svg")
 
