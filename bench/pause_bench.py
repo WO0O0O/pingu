@@ -112,7 +112,7 @@ def build_repo(folder, task, seed=SEED):
     (folder / task["file"]).write_text(task["code"], encoding="utf-8")
     for i in range(1, FILES + 1):
         out, k = ['"""Service module %02d."""\n' % i], 0
-        while sum(map(len, out)) < 16000:
+        while sum(map(len, out)) < task.get("chars", 16000):
             k += 1
             a, b = rng.choice(words), rng.choice(words)
             out.append("\ndef %s_%s_%d(rows, limit=%d):\n    kept = [r for r in rows if r.get(%r, 0) > %d]\n"

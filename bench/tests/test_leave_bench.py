@@ -39,7 +39,7 @@ class ScenarioTests(unittest.TestCase):
                 self.assertNotEqual(right, old)
                 if old is not None:      # the change comes later than the first version
                     self.assertGreater(text.rindex(str(right)), text.index(str(old)))
-            self.assertEqual(len(s["all_facts"]), 96 + 8 + 24)
+            self.assertEqual(len(s["all_facts"]), 96 + 24 + 480)
             values = [str(v) for f in s["all_facts"] if "worker_count" not in f[1] for v in f[2:] if v is not None]
             self.assertEqual(len(values), len(set(values)))      # no value answers two questions
             before = "\n".join(s["say"][:3])

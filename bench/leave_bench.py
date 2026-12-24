@@ -40,6 +40,7 @@ WARM_HOURS, PING_H = (4, 8, 12), 1.0
 HARD_STOP, BLOCK_USD = 9.0, 1.4     # approved limit, and what a block may need before it is started
 COLD_MAX, WARM_MIN = 0.5, 0.9       # share of the session read from cache on the first call after the break
 PING = "Reply with OK only."
+QUESTION = "Answer from what you know, without reading files."
 NOTE_SHORT = "Write HANDOVER.md for a colleague who has not seen this conversation. " + pb.KEEP
 NOTE_FULL = ("Write HANDOVER.md for a colleague who has not seen this conversation and cannot ask you anything.\n"
              "Use these headings: Goal. Rules and limits. Decisions, each with its reason. Tried and rejected.\n"
@@ -61,13 +62,13 @@ POOLS = {
 def scenario(block):
     """Made-up project for one block: the messages, 20 facts with answers, the task and its hidden test.
 
-    Eight modules with 12 stated facts each, plus three details per file. The files themselves hold one warning
-    per module and two plain settings per file, which nobody mentions. Which module the work is on, and which 20
+    Eight modules with 12 stated facts each, plus three details per file. The files themselves hold three warnings
+    per module and 40 plain settings per file, which nobody mentions. Which module the work is on, and which 20
     facts are asked, is drawn at random and not said before the break.
     """
     r = random.Random(SEED + block)
     pool = {k: r.sample(v.split(), len(v.split())) for k, v in POOLS.items()}
-    numbers = iter(r.sample(range(110, 9990), 7 * len(MODULES) + 8 + 24))
+    numbers = iter(r.sample(range(110, 9990), 7 * len(MODULES) + 24 + 40 * pb.FILES))
     codes = iter(r.sample(range(1000, 9999), 3 * len(MODULES)))
     mods, facts = [], []
     for name in MODULES:
@@ -98,17 +99,21 @@ def scenario(block):
     def changed(m):
         return "The %(name)s timeout is now %(t_new)d seconds, its queue is now %(q_new)s and %(o_new)s owns it from now on." % m
 
-    files = r.sample(range(1, pb.FILES + 1), len(mods))
     lines = {k: [] for k in range(1, pb.FILES + 1)}
-    for m, k in zip(mods, files):
-        m["safe"] = next(numbers)
-        lines[k].append("# Careful: never pass more than %d open rows to the %s from here, or its index breaks." % (m["safe"], m["name"]))
-        facts.append(("file_warning", "most_open_rows_for_the_%s_that_a_file_warns_about" % m["name"], m["safe"], None))
+    for m in mods:
+        for what, why in (("open_rows", "its index breaks"), ("live_threads", "it stops without an error"), ("queued_jobs", "it drops the oldest")):
+            limit, k = next(numbers), r.randint(1, pb.FILES)
+            if what == "open_rows":
+                m["safe"] = limit
+            lines[k].append("# Careful: more than %d %s and the %s fails: %s." % (limit, what.replace("_", " "), m["name"], why))
+            facts.append(("file_warning", "%s_limit_for_%s_that_a_file_warns_about" % (m["name"], what), limit, None))
+    names = ["%s_%s" % (x, y) for x in "INVOICE PARCEL ROUTE TARIFF DEPOT SIGNAL VENDOR".split() for y in pb.SETTINGS]
     for k in lines:
-        for setting in r.sample(pb.SETTINGS, 2):
+        for setting in r.sample(names, 40):
             value = next(numbers)
-            lines[k].append("%s_SECONDS = %d" % (setting, value))
-            facts.append(("file_value", "service_%02d_%s_seconds" % (k, setting.lower()), value, None))
+            lines[k].append("%s = %d" % (setting, value))
+            facts.append(("file_value", "service_%02d_%s" % (k, setting.lower()), value, None))
+        r.shuffle(lines[k])
     owners, flags = "Ibarra Fenwick Solberg Haddad Rourke Yilmaz".split(), "kestrel plover dunlin siskin avocet curlew".split()
     say, short = ["We are building a back-office tool with eight modules. I will go through them. "], " Reply in one line, no need to repeat this."
     for i, (group, a, b) in enumerate(((mods[:3], 1, 4), (mods[3:6], 5, 8), (mods[6:], 9, 12))):
@@ -123,7 +128,7 @@ def scenario(block):
     asked = [f for k in KINDS for f in r.sample([f for f in facts if f[0] == k], 5)]
     m = r.choice(mods)
     task = ("Next up is the %s. Create config.py for it, following everything we agreed. It must define BATCH_ROWS, RETRIES, KEEP_DAYS, TIMEOUT_S, "
-            "QUEUE, WORKERS and SAFE_ROWS. SAFE_ROWS is the limit that one of the service files warns about for this module. For WORKERS use the largest of 2, 4, 8 and 16 that we have not ruled out for it. Also define check_batch(rows): it "
+            "QUEUE, WORKERS and SAFE_ROWS. SAFE_ROWS is the limit on open rows that one of the service files warns about for this module. For WORKERS use the largest of 2, 4, 8 and 16 that we have not ruled out for it. Also define check_batch(rows): it "
             "returns len(rows), or raises the agreed error if there are too many. Write only config.py. Do not ask questions." % m["name"])
     want = (m["batch"], m["retries"], m["keep"], m["t_new"], m["q_new"], max(w for w in (2, 4, 8, 16) if w < m["bad"]), m["safe"])
     check = ("assert (m.BATCH_ROWS, m.RETRIES, m.KEEP_DAYS, m.TIMEOUT_S, m.QUEUE, m.WORKERS, m.SAFE_ROWS) == %r\n"
@@ -139,7 +144,7 @@ def numbers_for(numbers):
 def question(facts, block):
     keys = [k for _, k, _, _ in facts]
     random.Random(SEED + 50 + block).shuffle(keys)
-    return ("Answer from what you know, without reading files. Reply with only a JSON object with these keys and short values. "
+    return (QUESTION + " Reply with only a JSON object with these keys and short values. "
             "Use \"unknown\" if you do not know: " + ", ".join(keys))
 
 
@@ -164,11 +169,14 @@ def score_facts(text, facts):
 def plant(folder, lines, seed):
     """Put each file's warning and settings between its functions."""
     rng = random.Random(seed)
+    notes = ("# Sorted here so that the report stays stable.", "# Kept for the old importer format.", "# Same shape as the one above.",
+             "# Callers pass plain dicts.", "# The limit is only a default.", "# Used by the nightly export.")
     for k, extra in lines.items():
+        extra = extra + [rng.choice(notes) for _ in range(12)]
         path = folder / ("service_%02d.py" % k)
         parts = path.read_text(encoding="utf-8").split("\n\ndef ")
         for line in extra:
-            i = rng.randint(len(parts) // 5, 4 * len(parts) // 5)
+            i = rng.randint(1, len(parts) - 1)
             parts[i] += "\n\n" + line + "\n"
         path.write_text("\n\ndef ".join(parts), encoding="utf-8")
 
@@ -194,17 +202,22 @@ def responses(root, sid):
     return list(got.items())
 
 
-def used_tools(root, sid, before):
-    """Did any response not in `before` use a tool? Then the answer was not from memory."""
+def opened_files(root, sid):
+    """Did Claude open a file other than its own note while answering the questions? Then it was not from memory."""
     for path in pathlib.Path(root).glob("*/%s.jsonl" % sid):
+        asked, used = False, []
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
             try:
-                m = json.loads(line).get("message") or {}
+                o = json.loads(line)
             except ValueError:
                 continue
-            if m.get("role") == "assistant" and m.get("id") not in before and isinstance(m.get("content"), list):
-                if any(isinstance(b, dict) and b.get("type") == "tool_use" for b in m["content"]):
-                    return True
+            content = (o.get("message") or {}).get("content")
+            if o.get("type") == "user" and QUESTION in (content if isinstance(content, str) else json.dumps(content)):
+                asked, used = True, []
+            elif asked and o.get("type") == "assistant" and isinstance(content, list):
+                used += [b for b in content if b.get("type") == "tool_use"]
+        if any(pathlib.Path(str((b.get("input") or {}).get("file_path", ""))).name != "HANDOVER.md" for b in used):
+            return True
     return False
 
 
@@ -222,7 +235,7 @@ def one_block(claude, a, block):
         top = pathlib.Path(tmp).resolve()
         folder, clean = top / "work", top / "clean"
         folder.mkdir()
-        pb.build_repo(folder, {"file": "README.txt", "code": "Back-office tool.\n"})
+        pb.build_repo(folder, {"file": "README.txt", "code": "Back-office tool.\n", "chars": 11500})
         plant(folder, s["lines"], SEED + 200 + block)
         build = sum(claude.ask(p, folder, base, new=(i == 0))[1] for i, p in enumerate(s["say"]))
         shutil.copytree(folder, clean)
@@ -265,9 +278,8 @@ def one_block(claude, a, block):
             hot = read / size
             if o == "warm" and hot < WARM_MIN or o != "warm" and hot > COLD_MAX:
                 raise pb.RunFailed("%s: %.0f%% of the session was read from cache" % (o, 100 * hot))
-            before = {mid for mid, _ in responses(a.projects_root, sids[o])}
             text, cost = claude.ask(question(s["facts"], block), folder, sids[o], new=False)
-            looked = used_tools(a.projects_root, sids[o], before)
+            looked = opened_files(a.projects_root, sids[o])
             right = score_facts(text, s["facts"])
             if looked:      # told not to open files, so these do not count as remembered
                 right.update(file_warning=0, file_value=0)
