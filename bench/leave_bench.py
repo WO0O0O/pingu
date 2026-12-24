@@ -40,7 +40,7 @@ WARM_HOURS, PING_H = (4, 8, 12), 1.0
 HARD_STOP, BLOCK_USD = 9.0, 1.4     # approved limit, and what a block may need before it is started
 COLD_MAX, WARM_MIN = 0.5, 0.9       # share of the session read from cache on the first call after the break
 PING = "Reply with OK only."
-QUESTION = "Answer from what you know, without reading files."
+QUESTION = "Answer from what you know, without opening any service file."
 NOTE_SHORT = "Write HANDOVER.md for a colleague who has not seen this conversation. " + pb.KEEP
 NOTE_FULL = ("Write HANDOVER.md for a colleague who has not seen this conversation and cannot ask you anything.\n"
              "Use these headings: Goal. Rules and limits. Decisions, each with its reason. Tried and rejected.\n"
@@ -268,18 +268,19 @@ def one_block(claude, a, block):
                     pings.append(claude.ask(PING, folder, sids[o], new=False, fork=base if i == 0 else None)[1])
             else:
                 time.sleep(a.pause)
-            task = s["task"]
-            if o in ("note-short", "note-full"):
+            # Questions first: searching for the task would show warnings that the option had lost.
+            mine = o.startswith("note")
+            if mine:
                 (folder / "HANDOVER.md").write_text(notes[o], encoding="utf-8")
-                task = "Read HANDOVER.md first. " + task.replace("everything we agreed", "everything in it")
             before = {mid for sid in (base, sids[o]) for mid, _ in responses(a.projects_root, sid)}
-            after = claude.ask(task, folder, sids[o], new=o.startswith("note"), fork=fork)[1]
+            text, cost = claude.ask(("Read HANDOVER.md first. " if mine else "") + question(s["facts"], block), folder, sids[o], new=mine, fork=fork)
             read = first_read(a.projects_root, sids[o], before)
             hot = read / size
             if o == "warm" and hot < WARM_MIN or o != "warm" and hot > COLD_MAX:
                 raise pb.RunFailed("%s: %.0f%% of the session was read from cache" % (o, 100 * hot))
-            text, cost = claude.ask(question(s["facts"], block), folder, sids[o], new=False)
             looked = opened_files(a.projects_root, sids[o])
+            task = s["task"].replace("everything we agreed", "everything in HANDOVER.md") if mine else s["task"]
+            after = claude.ask(task, folder, sids[o], new=False)[1]
             right = score_facts(text, s["facts"])
             if looked:      # told not to open files, so these do not count as remembered
                 right.update(file_warning=0, file_value=0)
@@ -309,6 +310,18 @@ def ranges(g, draws=10000):
     return "%.0f%% to %.0f%%" % (100 * got[int(0.025 * draws)], 100 * got[int(0.975 * draws)]), min(map(cost_of, g)), max(map(cost_of, g))
 
 
+def verdict(by, kinds, cost, passed, blocks):
+    share = {o: sum(r["facts"][k] for r in g for k in kinds) / (5 * len(kinds) * len(g)) for o, g in by.items()}
+    if blocks < MIN_BLOCKS or share["resume"] < RESUME_MIN:
+        return "NOT VALID"
+    if min(share.values()) >= EASY:
+        return "STILL TOO EASY, cost only"
+    ok = [o for o in OPTIONS if round(share["resume"] - share[o], 9) <= FACT_SLACK and passed["resume"] - passed[o] <= TEST_SLACK]
+    best = min(ok, key=cost.get)
+    tied = [o for o in ok if cost[o] <= cost[best] * (1 + TIE)]
+    return "%s (keeps the work intact: %s)" % (max(tied, key=lambda o: (share[o], -cost[o])), ", ".join(ok))
+
+
 def report(rows):
     blocks = sorted({r["block"] for r in rows})
     by = {o: [r for r in rows if r["option"] == o] for o in OPTIONS}
@@ -324,14 +337,9 @@ def report(rows):
     out.append("read from cache on the first call, median tokens: " + ", ".join("%s %d" % (o, statistics.median(r["first_read"] for r in by[o])) for o in OPTIONS))
     out += ["%s: facts %s, cost $%.3f to $%.3f" % ((o,) + ranges(by[o])) for o in OPTIONS]
     out += ["warm, %d-hour break: $%.3f" % (h, statistics.median(cost_of(r, h) for r in by["warm"])) for h in WARM_HOURS]
-    if len(blocks) < MIN_BLOCKS or share["resume"] < RESUME_MIN:
-        return out + ["verdict: NOT VALID"]
-    if min(share.values()) >= EASY:
-        return out + ["verdict: STILL TOO EASY, cost only"]
-    ok = [o for o in OPTIONS if round(share["resume"] - share[o], 9) <= FACT_SLACK and passed["resume"] - passed[o] <= TEST_SLACK]
-    best = min(ok, key=cost.get)
-    tied = [o for o in ok if cost[o] <= cost[best] * (1 + TIE)]
-    return out + ["keeps the work intact: " + ", ".join(ok), "verdict: " + max(tied, key=lambda o: (share[o], -cost[o]))]
+    for label, kinds in (("judged facts", JUDGED), ("all 20 facts", KINDS), ("stated facts only", KINDS[:2])):
+        out.append("verdict on %s: %s" % (label, verdict(by, kinds, cost, passed, len(blocks))))
+    return out
 
 
 def main(argv=None):

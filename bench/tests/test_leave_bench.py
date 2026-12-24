@@ -25,6 +25,12 @@ def rows(facts, cost, passed=5, blocks=5):
     return out
 
 
+def verdict(got):
+    """The winner on the judged facts."""
+    line = next(x for x in lb.report(got) if x.startswith("verdict on judged facts: "))
+    return line.split(": ", 1)[1].split(" (")[0]
+
+
 class ScenarioTests(unittest.TestCase):
     def test_twenty_facts_five_of_each_and_all_are_said(self):
         for b in range(1, 6):
@@ -77,19 +83,19 @@ class VerdictTests(unittest.TestCase):
 
     def test_cheapest_that_keeps_the_work_wins(self):
         cost = {"note-short": 0.05, "note-full": 0.08, "warm": 0.10, "resume": 0.35}
-        self.assertEqual(lb.report(rows({"note-short": 12}, cost))[-1], "verdict: note-full")
-        self.assertEqual(lb.report(rows({"note-short": 16}, cost))[-1], "verdict: note-short")      # exactly 10 points
+        self.assertEqual(verdict(rows({"note-short": 12}, cost)), "note-full")
+        self.assertEqual(verdict(rows({"note-short": 16}, cost)), "note-short")      # exactly 10 points
 
     def test_tie_goes_to_more_facts(self):
-        self.assertEqual(lb.report(rows({"note-short": 17, "note-full": 18}, {"note-short": 0.050, "note-full": 0.054}))[-1], "verdict: note-full")
+        self.assertEqual(verdict(rows({"note-short": 17, "note-full": 18}, {"note-short": 0.050, "note-full": 0.054})), "note-full")
 
     def test_warm_pays_for_four_hours(self):
         self.assertAlmostEqual(lb.cost_of(rows({}, {"warm": 0.10})[-1]), 0.14)
 
     def test_not_valid_and_too_easy(self):
-        self.assertEqual(lb.report(rows({"resume": 15}, {}))[-1], "verdict: NOT VALID")
-        self.assertEqual(lb.report(rows({}, {}, blocks=3))[-1], "verdict: NOT VALID")
-        self.assertIn("TOO EASY", lb.report(rows(dict.fromkeys(lb.OPTIONS, 19), {}))[-1])
+        self.assertEqual(verdict(rows({"resume": 15}, {})), "NOT VALID")
+        self.assertEqual(verdict(rows({}, {}, blocks=3)), "NOT VALID")
+        self.assertIn("TOO EASY", verdict(rows(dict.fromkeys(lb.OPTIONS, 19), {})))
 
 
 class KitTests(unittest.TestCase):
@@ -132,6 +138,16 @@ class KitTests(unittest.TestCase):
         text, got, _ = self.go("--pilot", "--approved", "--max-total-usd", "50", mode="leave")
         self.assertEqual(got, [])
         self.assertIn("block 0", text)
+
+    def test_questions_come_before_the_task(self):
+        asked, real = [], lb.pb.Claude.ask
+
+        def ask(self, prompt, *a, **k):
+            asked.append("Q" if lb.QUESTION in prompt else "T" if "Create config.py" in prompt else "")
+            return real(self, prompt, *a, **k)
+        with mock.patch.object(lb.pb.Claude, "ask", ask):
+            self.go("--approved", "--max-total-usd", "50", "--limit", "1")
+        self.assertEqual("".join(asked), "QT" * 6)
 
     def test_a_block_with_a_warm_cache_is_thrown_away(self):
         text, got, _ = self.go("--approved", "--max-total-usd", "50", "--limit", "1", mode="stillhot")

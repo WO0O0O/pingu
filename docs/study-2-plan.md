@@ -46,7 +46,9 @@ About 105,000 tokens: 12 dense files read in full, and eight messages about a ma
 
 The 20 are drawn at random from 600: 72 said, 24 reversed, 24 warnings (three per module) and 480 values (40 per file). The files also hold 144 comments that do not matter. The conversation also holds 36 details that are never asked about. Nothing before the break says what will be asked, or which module comes next.
 
-After the break, the task is to write a small config for one module, chosen at random. It needs stated rules, a reversed value and that module's file warning. Claude may search and read files for it (`Read`, `Grep`, `Glob`), and pays for doing so. Hidden tests check the result. Then come the 20 questions, to be answered from memory. If Claude opens a file other than its own note for them, its two file kinds score zero. Only the JSON in the answer counts, even if Claude corrects itself below it.
+After the break come the 20 questions, to be answered from memory. They come first because searching for the task would show warnings that an option had lost. If Claude opens a file other than its own note for them, its two file kinds score zero. Only the JSON in the answer counts, even if Claude corrects itself below it.
+
+Then the task: write a small config for one module, chosen at random. It needs stated rules, a reversed value and that module's file warning. Claude may search and read files for it (`Read`, `Grep`, `Glob`), and pays for doing so. Hidden tests check the result.
 
 ## Design
 
@@ -69,7 +71,7 @@ After the break, the task is to write a small config for one module, chosen at r
 |---|---|
 | Valid | At least 4 full blocks. `resume` gets 80% or more of the judged facts |
 | Still too easy | Every option gets 95% or more. Then we report cost only, and make it harder |
-| Judged facts | `said`, `reversed` and `file_warning`: 15 per block. `file_value` is reported but decides nothing, because it can be looked up again |
+| Judged facts | `said`, `reversed` and `file_warning`: 15 per block. `file_value` is reported but decides nothing, because you can search for a setting you need, but not for a warning you do not know about. We chose this after pilot 2 and the second check, which had already shown notes losing the warnings, so it largely decides the verdict on notes. We will also publish the verdict on all 20 facts, and on stated facts alone |
 | Keeps the work intact | Judged facts right no more than 10 points below `resume`, and at most 1 fewer hidden-test pass |
 | Winner | The cheapest median among options that keep the work intact |
 | Break length for `warm` | Scored for a 4-hour break: its cost after the break, plus four messages at the mean measured price. We also report 8 and 12 hours |
@@ -85,7 +87,7 @@ Written down so that we can be wrong in public, after the pilots and before bloc
 
 ## Cost
 
-A hard stop at $9 at list price, for everything including pilots. They used $3.40. A block costs about $1.20, so we expect **four blocks**, the minimum for a verdict. If one has to be discarded, there may be no verdict without more money.
+A hard stop at $9 at list price, for everything including pilots. Pilots and checks used $3.40. A block costs about $1.20, so we expect **four blocks**, the minimum for a verdict. If one has to be discarded, there may be no verdict without more money.
 
 The kit was tested against a stand-in for Claude first, which costs nothing. Small real calls showed that a copied session's reported cost starts from its parent's total, so the kit (`bench/leave_bench.py`) subtracts it.
 
@@ -101,13 +103,14 @@ The first design asked only about things the user had said: five rules, five dec
 - **Pilot 1** (one block, $1.08): every option got 20 of 20 and passed the hidden test. Too easy.
 - **A cheaper check** without the files: we raised it to 96 stated facts. A short note of 555 words still held all 96, and so did every other option.
 
-- **Pilot 2** (one block, $1.26): we asked about 8 warnings and 24 settings hidden in the files. Five options still got 20 of 20. The short note lost only the settings. The files were so repetitive that the planted lines stood out. The kit also wrongly reported that every option had opened files during the questions. That check was rewritten.
-- **A second cheaper check** (one session, no break): the files now hold 480 settings, 24 warnings and 144 comments that do not matter. Both notes kept all 96 stated facts and none of the 24 warnings. Both `/compact` summaries kept all 96 and all 24.
+- **Pilot 2** (one block, $1.26): we asked about 8 warnings and 24 settings hidden in the files. Five options still got 20 of 20. The short note lost all five settings, and one stated fact was wrong in its JSON, though Claude corrected it below. These scores set aside a faulty check. The files were so repetitive that the planted lines stood out. The kit also wrongly reported that every option had opened files during the questions. That check was rewritten.
+- **A second cheaper check** (one session, no break): the files now hold 480 settings, 24 warnings and 144 comments that do not matter. Both notes kept all 96 stated facts and none of the 24 warnings. Both `/compact` summaries kept all 96 and all 24. All four kept about 1 of the 480 settings.
 
 So facts the user states are not where the options differ, at this size. What Claude saw in files, and nobody mentioned, is. The counted blocks use the last version, with less filler in the files to fit the budget. We also gave Claude search tools, which Study 1 left out. The decision numbers are the same, but they now apply to the 15 judged facts. Nothing from the pilots or checks counts towards the results.
 
 ## Limits known in advance
 
+- The task says a warning exists, so the hidden test does not show whether Claude would think to look. Notes were asked to be short, and in pilot 2 the summaries were about twice as long, so length may explain part of any difference.
 - One model, one size, a scripted conversation. Real sessions are messier.
 - A simulated break again. `warm` in particular needs a real test, with a real computer left alone for hours.
 - Facts are planted, so they may be easier to spot than real ones.
