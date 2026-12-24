@@ -124,8 +124,8 @@ class KitTests(unittest.TestCase):
         self.assertEqual(len(calls), 8 + 4 + 2 + 12)
 
     def test_no_block_starts_without_room_under_the_hard_stop(self):
-        text, got, calls = self.go("--approved", "--max-total-usd", "50", ledger=7.5)
-        self.assertIn("only $1.50 left", text)
+        text, got, calls = self.go("--approved", "--max-total-usd", "50", ledger=7.7)
+        self.assertIn("only $1.30 left", text)
         self.assertEqual((got, calls), ([], []))
 
     def test_pilot_is_kept_apart(self):
