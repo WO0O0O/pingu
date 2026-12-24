@@ -35,6 +35,10 @@ Each run also records how many of the needed files were read again after the bre
 
 Written down so that we can be wrong in public: with 3 files, a handover note should still be cheaper. With all 12, resuming should be about level or cheaper.
 
+## Extra repeats (added 23 to 24 December 2026, after the results above were known)
+
+The win with 3 files rested on one `handover` run. We add the planned run that never started and two more, only for that arm. They cannot change the verdict rules. They are published whatever they show. If the median of all the runs is no longer 20% below `resume`, the claim comes off the README.
+
 ## Limits
 
 - Two runs per arm in each task. Costs barely moved between repeats last time, but this cannot show small differences.
