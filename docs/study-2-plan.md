@@ -110,11 +110,13 @@ So facts the user states are not where the options differ, at this size. What Cl
 
 ## Changes after block 1 started
 
-Written on 24 December 2026, after block 1 and five of the six options in block 2, with their scores known.
+Written on 24 December 2026, after block 1 and five of the six options in block 2, with their scores known. The block 3 entries were added later the same day.
 
-- **Block 2 was cut off.** The home internet failed during the last option, `resume`, which never got a reply. We did not plan for this. We finish that one option later, from the same untouched base session (`bench/finish_block.py`). `resume` needs only a cold cache, and a longer break leaves it just as cold. Throwing the block away would leave too little budget for four blocks, so no verdict. The kit now waits for the network before each cold option.
+- **Block 2 was cut off.** The home internet failed during the last option, `resume`, which never got a reply. We did not plan for this. We finished that one option later, from the same untouched base session (`bench/finish_block.py`). `resume` needs only a cold cache, and a longer break leaves it just as cold. Throwing the block away would leave too little budget for four blocks, so no verdict. The kit now waits for the network before each cold option.
 - **A scoring fault.** In block 2, `note-short` lost its five file warnings because it used `Glob` to find its own note, and the kit counted that as opening a file. `Glob` shows file names, not contents, so it no longer counts, for any option. No other saved row changes. This helps notes, so we report the uncorrected score too: `note-short` had 10 of 15 judged facts in block 2 before the fix, and 15 of 15 after.
 - **Block 3 was stopped and started again.** A time limit on our side ended the run while the block was still being prepared. No option had been scored, so there was nothing to keep. It cost $0.61 and is run again from the start, as the kit does with any unfinished block.
+- **Block 3 was then cut off by a usage limit.** `warm`, `resume` and `compact` had finished. The next call was rejected by the usage limit, and the kit gave up after 15 minutes. We finish the other three options the same way as in block 2, from the notes and the compacted session made before the break, read back from the session files. All three need only a cold cache. They run in the planned order, 330 seconds apart. We knew the first three scores, and those of blocks 1 and 2, when we decided this.
+- **The spending record.** The kit books $2 before each call and corrects it afterwards. The call that never ran left its $2 in place. Its session file holds no reply, so we took the $2 back out by hand. Without that, the record would show more than $9 and the study would stop.
 
 ## Limits known in advance
 

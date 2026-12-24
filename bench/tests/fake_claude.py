@@ -87,12 +87,18 @@ elif "JSON object" in prompt and "duration_unit" in prompt:
 elif "JSON object" in prompt:
     result = "```json\n" + json.dumps({"discount_cap_percent": 35, "error_code": "E-4417", "reviewer": "Marlow",
                                        "rounding_direction": "Down", "staging_port": "9"}) + "\n```"
+if "leave" in mode:      # the finish step reads prompts and notes back from the session file
+    rows.insert(0, {"type": "user", "message": {"content": prompt}})
+    if "Write HANDOVER.md" in prompt:
+        blocks = [{"type": "tool_use", "name": "Write", "input": {"file_path": "/x/HANDOVER.md", "content": pathlib.Path("HANDOVER.md").read_text()}}]
 if "leave" in mode and not blocks:
     blocks = [{"type": "text", "text": result}]
 rows.append({"type": "assistant", "sessionId": sid, "timestamp": now,
              "message": {"id": str(uuid.uuid4()), "content": blocks, "model": "claude-sonnet-5-5",
                          "usage": {"input_tokens": 0, "output_tokens": 0, "cache_read_input_tokens": read,
                                    "cache_creation_input_tokens": 1000 - read}}})
+if "leave" in mode:      # the real one also keeps a request log that repeats the message
+    rows.append({"type": "api-request-blob", "message": {"role": "assistant", "content": blocks}})
 with log.open("a") as fh:
     fh.writelines(json.dumps(r) + "\n" for r in rows)
 if mode == "badline":

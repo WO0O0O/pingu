@@ -169,40 +169,61 @@ class KitTests(unittest.TestCase):
         self.assertEqual(got, [])
         self.assertIn("read from cache", text)
 
-    def test_a_block_that_lost_only_resume_can_be_finished(self):
+    def finish(self, stop_at):
+        """Cut block 2 off at option number `stop_at` after `warm`, then finish it."""
         with tempfile.TemporaryDirectory() as d:
-            root, real = pathlib.Path(d), lb.pb.Claude.ask
+            root, real, asked = pathlib.Path(d), lb.pb.Claude.ask, []
             fake = root / "claude"
             fake.write_text("#!/bin/sh\nexec '%s' '%s' \"$@\"\n" % (sys.executable, HERE / "fake_claude.py"))
             fake.chmod(0o755)
             old = root / "pause-bench-old" / "work"
-            common = ["--claude-bin", str(fake), "--projects-root", str(root / "projects"), "--out", str(root / "runs")]
+            common = ["--claude-bin", str(fake), "--projects-root", str(root / "projects"), "--out", str(root / "runs"), "--pause", "0"]
+            (root / "runs").mkdir()
+            saved = root / "runs" / "results.jsonl"
+            saved.write_text(json.dumps({"block": 1, "model": lb.pb.MODEL, "pause_s": 0}) + "\n")
 
-            def offline(self, prompt, folder, sid, new, fork=None):
-                if fork and lb.QUESTION in prompt:
+            def cut_off(self, prompt, folder, sid, new, fork=None):
+                asked.append(lb.QUESTION in prompt)
+                if sum(asked) == stop_at + 1 and asked[-1]:
+                    self.charge(lb.pb.CALL_CAP)
+                    self.charge(-lb.pb.CALL_CAP)
                     raise lb.pb.RunFailed("command failed")
                 return real(self, prompt, folder, sid, new, fork=fork)
-            (root / "runs").mkdir()
-            (root / "runs" / "results.jsonl").write_text(json.dumps({"block": 1, "model": lb.pb.MODEL, "pause_s": 0}) + "\n")
-            shuffle = lb.random.Random.shuffle      # put resume last, and leave the scenario alone
             quiet = contextlib.redirect_stdout(io.StringIO())
             with mock.patch.dict(os.environ, {"FAKE_PROJECTS": str(root / "projects"), "FAKE_MODE": "leave", "FAKE_BLOCK": "2"}), quiet, \
-                    mock.patch.object(lb.random.Random, "shuffle", lambda self, x: x.append(x.pop(0)) if "resume" in x else shuffle(self, x)), \
                     mock.patch.object(fb, "base_folder", lambda r, b: (next(pathlib.Path(r).glob("*/%s.jsonl" % b)), old)):
-                with mock.patch.object(lb.pb.Claude, "ask", offline), mock.patch.object(lb, "BLOCKS", 2):
-                    a = [*common, "--pause", "0", "--approved", "--max-total-usd", "9"]
-                    with mock.patch.object(lb, "report", lambda r: []):
-                        lb.main(a)
-                self.assertEqual(fb.main([*common, "--block", "2", "--build-usd", "0.8"]), 0)
-                self.assertEqual(len(lb.pb.load(root / "runs" / "results.jsonl")), 1)       # a preview saves nothing
-                args = [*common, "--block", "2", "--build-usd", "0.8", "--approved"]
+                with mock.patch.object(lb.pb.Claude, "ask", cut_off), mock.patch.object(lb, "report", lambda r: []):
+                    lb.main([*common, "--approved", "--max-total-usd", "9", "--limit", "1"])
+                self.assertEqual(fb.main([*common, "--block", "2"]), 0)
+                self.assertEqual(len(lb.pb.load(saved)), 1)       # a preview saves nothing
+                args = [*common, "--block", "2", "--approved"]
                 self.assertEqual(fb.main(args), 0)
-                got = lb.pb.load(root / "runs" / "results.jsonl")[1:]
                 self.assertEqual(fb.main(args), 1)       # a finished block is never run again
+            got = lb.pb.load(saved)[1:]
             self.assertEqual(sorted(r["option"] for r in got), sorted(lb.OPTIONS))
-            self.assertEqual([(r["option"], r["passed"], r["looked"], sum(r["facts"].values())) for r in got if not r["passed"] or sum(r["facts"].values()) != 20], [])
-            self.assertAlmostEqual(got[-1]["break_usd"], 0.2)
+            self.assertEqual([r["order"] for r in got], list(range(6)))
+            for r in got:
+                self.assertTrue(r["passed"] and sum(r["facts"].values()) == 20 and not r["looked"], r)
+                self.assertAlmostEqual(r["break_usd"], 0.2 if r["option"] in ("resume", "warm") else 0.3, msg=r["option"])
             self.assertFalse(old.parent.exists())
+            return [r["option"] for r in got]
+
+    def test_a_block_can_be_finished_after_any_option(self):
+        order = [lb.OPTIONS[i] for i in range(5)]
+        lb.random.Random(lb.SEED + 102).shuffle(order)
+        for stop_at in (1, 3, 5):
+            self.assertEqual(self.finish(stop_at), ["warm"] + order)
+
+    def test_a_ledger_that_does_not_match_stops_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            a = mock.Mock(out=pathlib.Path(d))
+            raw = [{"option": "warm", "pings": [0.1, 0.1], "after_usd": 0.2, "prep_usd": 0.0}]
+            steps = [2.0, -1.9] * 16 + [2.0, -2.0]
+            (a.out / "spend.jsonl").write_text("\n".join(map(str, steps)))
+            self.assertAlmostEqual(fb.costs(a, raw)[0], 0.8)
+            for bad in (steps + [2.0, -1.9], steps[:-1], steps[2:]):
+                (a.out / "spend.jsonl").write_text("\n".join(map(str, bad)))
+                self.assertRaises(lb.pb.RunFailed, fb.costs, a, raw)
 
 
 if __name__ == "__main__":
