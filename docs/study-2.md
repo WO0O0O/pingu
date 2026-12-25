@@ -47,6 +47,14 @@ Judged facts are the 15 per block that decide the verdict: things the user said,
 
 The notes surprised us because of one session we ran before the study. There, both notes left out all 24 file warnings, while both summaries kept all 24. In the counted sessions the notes held all 24 every time. We searched each note for them afterwards. So a note *can* drop what nobody said aloud. We saw it once in an uncounted session with fuller files, and not in these four. We never saw a `/compact` summary drop a warning.
 
+### An extra look: 112 facts, not only the ones we asked about
+
+Added on 25 December 2026, after the results, so it is not part of the plan. We asked about 20 facts in each session, but the summaries and notes are saved, so we searched them for more: 112 stated facts and file warnings per session.
+
+**All 112 were in every one of the 16 summaries and notes.** They held 0 to 3 of the 480 plain settings. The shortest had 767 words.
+
+So for these 112 facts, the instruction after `/compact` had nothing to improve. This checks that the exact value is there, not that it is tied to the right module. We left out eight small worker counts, which could match by chance. We also did not count retry counts, how long files are kept, or the owner, flag and alert level of each file. To repeat it on your own saved results: `python3 bench/message_bench.py --recount`.
+
 ## What to do
 
 1. **Before a long break, run `/compact`.** The exception: if you will need nearly all the old files again, just resume (Study 1). `/compact` was the cheapest here, it is one command, and it dropped nothing we judged. Adding an instruction made little difference: *"Include every rule and fact needed to carry on this work. Keep it short."*
@@ -80,4 +88,4 @@ python3 bench/leave_bench.py --report                         # score the saved 
 
 ## What next
 
-A harder test: a session of 300,000 tokens, long work after the break, and more than one compaction. That is where a summary would be expected to start losing things.
+A bigger session of about 300,000 tokens, with three times as much to remember, and four different messages after `/compact`: [the plan](study-3-plan.md). Long work after the break, and more than one compaction, come later.

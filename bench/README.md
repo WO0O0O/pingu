@@ -31,3 +31,12 @@ python3 bench/leave_bench.py --report                         # score the saved 
 ```
 
 If a block is cut off after `warm`, `finish_block.py --block N` can run the options that are left.
+
+## Study 3: the message after `/compact`
+
+Not run yet. `message_bench.py` builds one session of about 300,000 tokens per block and compacts copies of it with four different messages. It then counts which of 336 planted facts each summary kept. Plan: [docs/study-3-plan.md](../docs/study-3-plan.md).
+
+```
+python3 bench/message_bench.py              # print the plan, no calls
+python3 bench/message_bench.py --recount    # count 112 facts and 480 settings in your saved Study 2 summaries, no calls
+```

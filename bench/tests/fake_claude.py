@@ -50,6 +50,13 @@ if "leave" in mode or mode == "stillhot":
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
     import leave_bench as lb
     s = lb.scenario(int(os.environ.get("FAKE_BLOCK", "1")))
+summary = " ".join(values()) if mode == "leaky" else ""
+if mode == "message":
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+    import message_bench as mb
+    s = mb.scenario(1)
+    # The fake keeps everything, except that a plain /compact forgets the module the work goes on with.
+    summary = " ".join(str(f[2]) for f in s["all_facts"] if prompt != "/compact" or f[4] != s["module"])
 if prompt == "Reply with OK only.":
     rows.append({"type": "note", "text": "kept warm"})
 if prompt.startswith("/compact"):
@@ -59,7 +66,7 @@ if prompt.startswith("/compact"):
                          "trigger": "manual", "preTokens": {"hiddencost": 10**7, "nosize": None}.get(mode, 10**5)}})
     if mode != "nosummary":
         rows.append({"type": "user", "isCompactSummary": True, "sessionId": sid, "timestamp": now,
-                     "message": {"content": "summary " + (" ".join(values()) if mode == "leaky" else "")}})
+                     "message": {"content": "summary " + summary}})
 elif "Write HANDOVER.md" in prompt:
     pathlib.Path("HANDOVER.md").write_text("rules " + (" ".join(values()) if mode == "leaky" else ""))
 elif "Fix apply_discount" in prompt:
@@ -80,7 +87,7 @@ elif "Create config.py" in prompt:
     pathlib.Path("config.py").write_text("".join("%s = %r\n" % x for x in zip(names, values_)) +
         "def check_batch(rows):\n    if len(rows) > BATCH_ROWS:\n        raise ValueError(%r)\n    return len(rows)\n" % code)
 elif "Use \"unknown\" if you do not know" in prompt:
-    result = json.dumps({k: v for kind, k, v, _ in s["facts"]})
+    result = json.dumps({f[1]: f[2] for f in s["facts"]})
 elif "JSON object" in prompt and "duration_unit" in prompt:
     result = json.dumps({"duration_unit_full_word": "Milliseconds", "largest_stored_duration": "750,000", "reviewer": "Tanaka",
                          "staging_port": 9071, "home_region": "ap-west-2"})
