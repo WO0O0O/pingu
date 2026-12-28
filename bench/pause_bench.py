@@ -178,7 +178,7 @@ class Claude:
                "--safe-mode", "--strict-mcp-config", "--tools", getattr(self.a, "tools", "Read,Edit,Write"),
                "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--max-budget-usd", "%.4f" % cap,
                *(["--resume", fork, "--fork-session"] if fork else []), "--session-id" if new or fork else "--resume", sid]
-        env = dict(os.environ, CLAUDE_CODE_PROMPT_CACHE_TTL="5m", DISABLE_AUTO_COMPACT="1")
+        env = dict(os.environ, CLAUDE_CODE_PROMPT_CACHE_TTL=getattr(self.a, "cache_ttl", "5m"), DISABLE_AUTO_COMPACT="1")
         self.charge(CALL_CAP)
         try:
             p = subprocess.run(cmd, cwd=folder, env=env, capture_output=True, text=True, timeout=900,

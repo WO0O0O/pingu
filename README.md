@@ -72,7 +72,7 @@ Then, in the new session: `Read HANDOVER.md first.` We tested notes at about 105
 
 [Study 2 in full](docs/study-2.md).
 
-**In much bigger sessions, `/compact` can lose things.** We started a third study at 300,000 tokens. It is unfinished, so take this as a hint: three sessions, one of them a pilot, pooled afterwards. Plain `/compact` kept every warning that Claude had only read in files in 5 of 8 summaries. With our short instruction from Study 2, it was 0 of 9, so type nothing, or name the next job. When we named the next job, everything about that job survived in 9 of 9, and much of the rest did not. [What we saw](docs/study-3.md).
+**With plain `/compact`, what you said survived. What Claude only read sometimes did not.** We started a third study at 300,000 tokens and stopped before it was finished, so take this as a hint: four sessions, one of them a pilot, pooled afterwards. All 10 plain `/compact` summaries kept every fact we had stated. Warnings that were only in files survived in 5 of 10. With our short instruction from Study 2, it was 0 of 12. Claude had noticed those warnings and left their numbers out, perhaps partly because our test files looked fake. So type nothing after `/compact`, or name the next job: then everything about that job survived in 11 of 11, and much of the rest did not. [What we saw](docs/study-3.md).
 
 <details>
 <summary><b>Didn't you say a note was cheapest?</b></summary>
@@ -127,7 +127,7 @@ The same developer's usage, up to 24 December 2026, from plain `pingu`. "After a
 |---|---|
 | `pingu.py` | The three commands above |
 | [`analyzer/`](analyzer/) | The code behind it, and separate scripts that check it |
-| [`bench/`](bench/) | The break tests. They make real Claude calls, only when you add `--approved`, and send only their own made-up files. About $6 to $13 each at list price |
+| [`bench/`](bench/) | The break tests. They make real Claude calls, only when you add `--approved`, and send only their own made-up files. About $6 to $15 each at list price |
 | [`docs/`](docs/) | [Study 1](docs/study.md), [Study 2](docs/study-2.md), [Study 3 so far](docs/study-3.md), every result, and the plan for each test |
 
 ## Other tools

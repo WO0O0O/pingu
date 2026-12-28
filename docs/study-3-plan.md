@@ -1,6 +1,6 @@
 # Study 3: does `/compact` lose things in a bigger session, and does your message matter?
 
-**Unfinished: one full block of three. [What we saw](study-3.md).** Written on 25 December 2026, before any real call. The number of summaries changed after the pilot: see [After the pilot](#after-the-pilot).
+**Unfinished and stopped: one full block of three. [What we saw](study-3.md).** Written on 25 December 2026, before any real call. The number of summaries changed after the pilot: see [After the pilot](#after-the-pilot).
 
 ## Why
 
@@ -73,11 +73,15 @@ The control got all 28 questions right. The stop rule did not apply, so the stud
 
 Added on 28 December 2026, after block 1 and part of block 2. The cache ran out during each block, so the later summaries cost about eight times more, and the budget ended in block 2. The total was $11.59, which is $0.59 over the hard stop. The unfinished block does not count. [Details](study-3.md#what-went-wrong).
 
-The kit now sends a small message to refresh the cache, stops if a summary was made with a cold cache, and does not start a call or a block that might not fit in the budget. A pilot and three blocks fit in $13 (our own total is higher: see [Going on](#going-on)). We have tested these changes only against the stand-in for Claude. The decision numbers are the same.
+The kit now sends a small message to refresh the cache (later replaced, see below), stops if a summary was made with a cold cache, and does not start a call or a block that might not fit in the budget. A pilot and three blocks fit in $13 (our own total is higher: see [Going on](#going-on)). We have tested these changes only against the stand-in for Claude. The decision numbers are the same.
 
 ## Going on
 
 Written before the next call was made. We had seen the pilot, block 1 and part of block 2. The developer approved up to $7 more, for blocks 2 and 3, so our total may reach $18.59. Block 2 is run again from the start, as the kit does with any unfinished block, and its first, partial data do not count. The messages, the facts, the order and the decision numbers are the same. If a summary is made with a cold cache, the run stops.
+
+## Why we stopped for good
+
+Added on 28 December 2026. The message meant to refresh the cache did not keep it alive for the summaries. The new guard stopped block 2 after one cold summary, at a total of $14.35. At about $3.20 a block, that left enough for one more, and the plan needs two. So there is no verdict, and we did not spend the rest. We also found that Claude had recognised our files as filler and often left out the file warnings' numbers, perhaps for that reason, so more blocks of the same kind might not have answered the question. The kit now uses the 1-hour cache, which costs more to write. A pilot and three blocks should fit in $14.50. This is tested only against the stand-in for Claude. [Details](study-3.md#what-went-wrong).
 
 ## Limits known in advance
 
@@ -92,6 +96,6 @@ Written before the next call was made. We had seen the pilot, block 1 and part o
 
 ```
 python3 bench/message_bench.py                                        # print the plan, no calls
-python3 bench/message_bench.py --pilot --approved --max-total-usd 4   # the pilot
-python3 bench/message_bench.py --approved --max-total-usd 13          # the counted blocks
+python3 bench/message_bench.py --pilot --approved --max-total-usd 4.7   # the pilot
+python3 bench/message_bench.py --approved --max-total-usd 14.5          # the counted blocks
 ```

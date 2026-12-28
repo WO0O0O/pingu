@@ -2,7 +2,7 @@
 
 This is the full record, run by run. For the short version with charts and ranges, read [the study](study.md).
 
-**Newest first:** [Study 3](study-3.md) is unfinished. It suggests that `/compact` can lose things at 300,000 tokens. [Study 2](study-2.md) compared six ways to handle a break. Every way of preparing cost about a third of resuming, `/compact` was cheapest, and nothing we judged was lost. The tests below came earlier.
+**Newest first:** [Study 3](study-3.md) was stopped unfinished. It suggests that naming the next job after `/compact` protects that job, and that asking for a short summary drops more. [Study 2](study-2.md) compared six ways to handle a break. Every way of preparing cost about a third of resuming, `/compact` was cheapest, and nothing we judged was lost. The tests below came earlier.
 
 ## Pause test: what is the cheapest way to come back?
 

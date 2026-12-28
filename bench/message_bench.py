@@ -3,8 +3,8 @@
 Plan and decision numbers: docs/study-3-plan.md. One long session per block, copied for every /compact.
 
     python3 message_bench.py                                          # print the plan, no calls
-    python3 message_bench.py --pilot --approved --max-total-usd 4     # one block that does not count
-    python3 message_bench.py --approved --max-total-usd 13            # run the counted blocks
+    python3 message_bench.py --pilot --approved --max-total-usd 4.7     # one block that does not count
+    python3 message_bench.py --approved --max-total-usd 14.5            # run the counted blocks
     python3 message_bench.py --report                                 # score the saved results
     python3 message_bench.py --recount                                # Study 2: count the facts in its saved summaries
 
@@ -19,7 +19,6 @@ import re
 import statistics
 import sys
 import tempfile
-import time
 import uuid
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -35,9 +34,9 @@ PARTS, PER_PART, BLOCKS, REPEATS, SEED = 3, 8, 3, 4, 20261225
 KEPT, GAP = 0.95, 0.10       # fixed before data: "nothing much lost", and a difference that counts
 CONTROL_MIN = 0.80           # the uncompacted session must get this share of the questions right
 SIZE_MIN = 250000            # tokens the session must reach
-# A warm block costs about 2.85. room() needs about 0.85 spare before every call, so a block must start with more.
-HARD_STOP, BLOCK_USD = 18.59, 4.0     # for Sonnet 5.5; other models are scaled by price
-REFRESH_S = 200             # the cache lasts 300 seconds, and summary requests did not seem to keep it alive
+# A warm block should cost about 3.20. room() needs about 1.30 spare before every call, so a block must start with more.
+HARD_STOP, BLOCK_USD = 14.5, 4.7     # for Sonnet 5.5; other models are scaled by price
+CACHE_TTL = "1h"            # 5 minutes was too short for 16 summaries, and neither they nor one other message seemed to keep it alive
 MESSAGES = {
     "plain": "/compact",
     "vague": "/compact Retain all relevant context and important context.",
@@ -124,7 +123,7 @@ def answers(text, s):
 
 def room(claude, a, size):
     """Stop before a call that might not fit in the budget, even if the cache has run out."""
-    worst = 0.1 + size * ca.rates_for(a.model, size)[1][1] / 1e6
+    worst = 0.1 + size * ca.rates_for(a.model, size)[1][2] / 1e6      # the 1-hour write price
     if claude.spent + worst > a.hard_stop_usd:
         raise pb.BudgetReached("spent %.2f USD, and the next call could cost %.2f" % (claude.spent, worst))
 
@@ -145,13 +144,8 @@ def one_block(claude, a, block):
             raise pb.RunFailed("the session is only %d tokens" % size)
         runs = [(o, n) for n in range(1, REPEATS + 1) for o in OPTIONS]
         random.Random(SEED + 100 + block).shuffle(runs)
-        warmed = time.time()
         for o, n in [("control", 1)] + runs:
             room(claude, a, size)
-            if time.time() - warmed > a.refresh:
-                claude.ask(lb.PING, folder, str(uuid.uuid4()), new=False, fork=base)
-                warmed = time.time()
-                room(claude, a, size)
             sid, text, prep, words, found = str(uuid.uuid4()), "", 0.0, None, None
             if o != "control":
                 message = MESSAGES[o] % s["module"] if o == "detailed" else MESSAGES[o]
@@ -234,7 +228,6 @@ def main(argv=None):
     ap.add_argument("--max-total-usd", type=float)
     ap.add_argument("--model", default=pb.MODEL)
     ap.add_argument("--size-min", type=int, default=SIZE_MIN, help="only change it to test the kit")
-    ap.add_argument("--refresh", type=float, default=REFRESH_S, help="only change it to test the kit")
     ap.add_argument("--out", type=pathlib.Path, default=HERE / "runs" / "message")
     ap.add_argument("--claude-bin", default="claude")
     ap.add_argument("--projects-root", default=os.path.expanduser("~/.claude/projects"))
@@ -247,14 +240,14 @@ def main(argv=None):
         ap.error("no price known for this model, so the budget cannot be kept. Add it to PRICES in analyzer/compaction_analyzer.py")
     scale = price[1] / ca.rates_for(pb.MODEL, SIZE_MIN)[1][1]
     hard_stop, block_usd = HARD_STOP * scale, BLOCK_USD * scale
-    a.tools = lb.TOOLS
+    a.tools, a.cache_ttl = lb.TOOLS, CACHE_TTL
     saved = a.out / ("pilot.jsonl" if a.pilot else "results.jsonl")
     rows = [r for r in pb.load(saved) if r["model"] == a.model]
     if a.report:
         print("\n".join(report(rows)))
         return 0
     todo = [b for b in ([0] if a.pilot else range(1, BLOCKS + 1)) if b not in {r["block"] for r in rows}]
-    print("%d blocks to do on %s, about $%.2f each" % (len(todo), a.model, 2.85 * scale))
+    print("%d blocks to do on %s, about $%.2f each" % (len(todo), a.model, 3.20 * scale))
     if not a.approved:
         print("Plan only. Nothing was run. Add --approved and --max-total-usd to run it.")
         return 0

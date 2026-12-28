@@ -88,7 +88,7 @@ class KitTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
     def test_no_start_without_room(self):
-        text, _, calls = self.go("--approved", "--max-total-usd", "3.9")
+        text, _, calls = self.go("--approved", "--max-total-usd", "4.6")
         self.assertIn("Stopped before block 1", text)
         self.assertEqual(calls, [])
 
@@ -107,10 +107,16 @@ class KitTests(unittest.TestCase):
             self.assertEqual(r["found"]["next"][0], 0 if r["option"] == "plain" else 14, r["option"])
             self.assertEqual(r["found"]["others"][0], 322)
 
-    def test_the_cache_is_kept_warm(self):
-        text, got, calls = self.go("--approved", "--max-total-usd", "11", "--size-min", "1", "--refresh", "-1")
-        self.assertEqual(len(got), 17, text)
-        self.assertEqual(len(calls), 15 + 1 + 16 + 4 + 17)      # one small message before each copy
+    def test_the_session_uses_the_one_hour_cache(self):
+        seen, real = set(), mb.pb.subprocess.run
+
+        def run(*a, **k):
+            if k.get("env"):
+                seen.add(k["env"].get("CLAUDE_CODE_PROMPT_CACHE_TTL"))
+            return real(*a, **k)
+        with mock.patch.object(mb.pb.subprocess, "run", side_effect=run):
+            self.go("--approved", "--max-total-usd", "11")      # stops after the build, because the fake session is small
+        self.assertEqual(seen, {"1h"})
 
     def test_a_cold_summary_stops_the_block(self):
         with mock.patch.object(mb.pb.Claude, "ask", autospec=True) as ask:
@@ -120,18 +126,18 @@ class KitTests(unittest.TestCase):
         self.assertEqual(got, [])
 
     def test_a_call_that_might_not_fit_is_not_made(self):
-        claude, a = mock.Mock(spent=10.2), mock.Mock(model=mb.pb.MODEL, hard_stop_usd=11.0)
+        claude, a = mock.Mock(spent=9.8), mock.Mock(model=mb.pb.MODEL, hard_stop_usd=11.0)
         with self.assertRaises(mb.pb.BudgetReached):
-            mb.room(claude, a, 301000)      # a cold call is about 0.85 USD
-        claude.spent = 10.1
+            mb.room(claude, a, 301000)      # a cold write is about 1.30 USD
+        claude.spent = 9.6
         mb.room(claude, a, 301000)
 
     def test_a_block_that_starts_can_finish(self):
         spent, a = 0.0, mock.Mock(model=mb.pb.MODEL, hard_stop_usd=mb.BLOCK_USD)
-        for cost in [1.19, 0.03] + [0.09] * 16 + [0.04] * 4 + [0.03] * 4:      # warm prices from the real run: build, control, summaries, questions, refreshes
+        for cost in [1.65, 0.05] + [0.09] * 16 + [0.05] * 4:      # build at the 1-hour price, control, summaries, questions
             spent += cost
             mb.room(mock.Mock(spent=spent), a, 301000)
-        self.assertGreaterEqual(mb.HARD_STOP, 3 * 2.85 + mb.BLOCK_USD)      # a pilot and three blocks
+        self.assertGreaterEqual(mb.HARD_STOP, 3 * 3.20 + mb.BLOCK_USD)      # a pilot and three blocks
 
     def test_a_model_without_a_price_is_refused(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
