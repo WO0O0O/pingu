@@ -1,6 +1,6 @@
 # Study 3: does `/compact` lose things in a bigger session, and does your message matter?
 
-**Not run yet.** Written on 25 December 2026, before any real call.
+**Pilot done, counted blocks not run yet.** Written on 25 December 2026, before any real call. The number of summaries changed after the pilot: see [After the pilot](#after-the-pilot).
 
 ## Why
 
@@ -28,7 +28,7 @@ A made-up tool with 24 modules, in three parts of 12 files. We count 336 facts, 
 
 ## Design
 
-- **Blocks.** Each block builds one session and copies it for every message. Each message is used twice per block, in shuffled order, because the same message gives a different summary each time. Three blocks: 24 summaries.
+- **Blocks.** Each block builds one session and copies it for every message. Each message is used four times per block, in shuffled order, because the same message gives a different summary each time. Three blocks: 48 summaries, 12 for each message.
 - **No breaks.** We are testing what is kept, not the price of a break. Nothing waits for a cache to expire, so the costs here are for compacting with a warm cache.
 - **Main measure.** The share of the 336 facts whose exact value is in the summary. We report it for the next module (14 facts) and for all the others (322).
 - **Check.** One copy per message is then asked 28 questions, 14 on the next module and 14 on others. So is one copy that was never compacted, as a control. Reported, but it does not decide the verdict.
@@ -50,7 +50,24 @@ Plain, `vague` and `short` come out alike. `detailed` keeps the next module bett
 
 ## Cost
 
-An estimate from Study 2's prices: about $2.50 a block at list price, of which about $1.25 builds the session. The pilot has a limit of $3.50. Pilot and three blocks together have a hard stop at $11.
+An estimate from Study 2's prices: about $2.75 a block at list price, of which about $1.20 builds the session. The pilot had a limit of $3.50 and cost $2.04. Pilot and three blocks together have a hard stop at $11.
+
+## After the pilot
+
+Written on 28 December 2026, before block 1. The pilot was one session of 301,000 tokens, with two summaries for each message. It does not count.
+
+| Message | Facts kept, each time | File warnings |
+|---|---|---|
+| `plain` | 336, 336 | All kept, both times |
+| `vague` | 336, 264 | All kept once, all lost once |
+| `short` | 264, 264 | All lost, both times |
+| `detailed` | 267, 152 | Only those of the next module kept |
+
+The control got all 28 questions right. The stop rule did not apply, so the study goes on.
+
+**What we changed.** Except for `detailed`, a summary kept all 72 file warnings or none of them. So each summary says about as much as one coin toss, and two per message is too few. We now make four per message in each block, and also report how many summaries kept every warning. The messages, the facts, the questions and the decision numbers are the same.
+
+**What we now expect.** Plain keeps nearly everything. `short` loses the file warnings, perhaps because of "Keep it short". `vague` is somewhere between. This is not what we wrote above.
 
 ## Limits known in advance
 

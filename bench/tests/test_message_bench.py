@@ -50,13 +50,14 @@ class ReportTests(unittest.TestCase):
         return out + [row(b, o, n, {"plain": plain, "detailed": detailed}.get(o, plain)) for b in range(1, blocks + 1) for o in mb.OPTIONS for n in (1, 2)]
 
     def test_rules_are_pinned(self):
-        self.assertEqual((mb.KEPT, mb.GAP, mb.CONTROL_MIN, mb.BLOCKS, mb.REPEATS), (0.95, 0.10, 0.80, 3, 2))
+        self.assertEqual((mb.KEPT, mb.GAP, mb.CONTROL_MIN, mb.BLOCKS, mb.REPEATS), (0.95, 0.10, 0.80, 3, 4))
 
     def test_verdicts(self):
         text = "\n".join(mb.report(self.rows(60, 90)))
         self.assertIn("lose things? YES", text)
         self.assertIn("detailed against plain, the next module: +30, +30, +30  DIFFERENT", text)
         self.assertIn("vague against plain, everything: +0, +0, +0  no clear difference", text)
+        self.assertIn("plain     file warnings: all kept in 0 of 6 summaries, none in 0", text)
         self.assertNotIn("a hint", text)
         self.assertIn("lose things? NO", "\n".join(mb.report(self.rows(95, 95))))
         self.assertIn("a hint", "\n".join(mb.report(self.rows(95, 95, blocks=1))))
@@ -96,8 +97,8 @@ class KitTests(unittest.TestCase):
 
     def test_one_block_end_to_end(self):
         text, got, calls = self.go("--approved", "--max-total-usd", "11", "--size-min", "1")
-        self.assertEqual(len(got), 1 + 4 * 2, text)
-        self.assertEqual(len(calls), 15 + 1 + 8 + 4)
+        self.assertEqual(len(got), 1 + 4 * 4, text)
+        self.assertEqual(len(calls), 15 + 1 + 16 + 4)
         self.assertEqual(got[0]["right"], [14, 14])
         for r in got[1:]:
             self.assertAlmostEqual(r["prep_usd"], 0.1)      # a copy is not charged for its parent

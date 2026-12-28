@@ -28,11 +28,11 @@ import pause_bench as pb  # noqa: E402
 
 OPTIONS = ("plain", "vague", "short", "detailed")
 KINDS = ("said", "reversed", "file_warning")
-PARTS, PER_PART, BLOCKS, REPEATS, SEED = 3, 8, 3, 2, 20261225
+PARTS, PER_PART, BLOCKS, REPEATS, SEED = 3, 8, 3, 4, 20261225
 KEPT, GAP = 0.95, 0.10       # fixed before data: "nothing much lost", and a difference that counts
 CONTROL_MIN = 0.80           # the uncompacted session must get this share of the questions right
 SIZE_MIN = 250000            # tokens the session must reach
-HARD_STOP, BLOCK_USD = 11.0, 2.8
+HARD_STOP, BLOCK_USD = 11.0, 2.9
 MESSAGES = {
     "plain": "/compact",
     "vague": "/compact Retain all relevant context and important context.",
@@ -170,6 +170,9 @@ def report(rows):
     for o, g in by.items():
         out.append("%-9s %-8.3f %-6d %-6s %-6s %-6s %s" % (o, statistics.median(r["prep_usd"] for r in g), statistics.median(r["words"] for r in g),
                    *("%.0f%%" % (100 * share(g, k)) for k in (KINDS, ["next"], ["others"])), "  ".join("%.0f%%" % (100 * share(g, [k])) for k in KINDS)))
+    for o, g in by.items():      # warnings were kept or lost as a group in the pilot, so count summaries too
+        out.append("%-9s file warnings: all kept in %d of %d summaries, none in %d" % (
+            o, sum(r["found"]["file_warning"][0] == r["found"]["file_warning"][1] for r in g), len(g), sum(r["found"]["file_warning"][0] == 0 for r in g)))
     for o, g in [("control", control)] + list(by.items()):
         asked = [r for r in g if r["right"]]
         out.append("%-9s questions right: next %d, others %d, of %d each%s" % (o, sum(r["right"][0] for r in asked), sum(r["right"][1] for r in asked),
@@ -225,7 +228,7 @@ def main(argv=None):
         print("\n".join(report(rows)))
         return 0
     todo = [b for b in ([0] if a.pilot else range(1, BLOCKS + 1)) if b not in {r["block"] for r in rows}]
-    print("%d blocks to do on %s, about $2.50 each" % (len(todo), a.model))
+    print("%d blocks to do on %s, about $2.75 each" % (len(todo), a.model))
     if not a.approved:
         print("Plan only. Nothing was run. Add --approved and --max-total-usd to run it.")
         return 0
