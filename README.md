@@ -39,11 +39,11 @@ With `uvx`, `pingu` below is short for the full command above.
 
 | Command | What it tells you |
 |---|---|
-| `pingu --idle` | How many long breaks the safety net caught |
+| `pingu --idle` | How many long breaks the safety net caught. On a Mac, also whether it slept too soon, for about the last week |
 | `pingu --breaks` | How many of the old files you needed after each break |
 | `pingu` | Where your usage went, and how much was context loaded twice |
 
-**It stays on your machine.** pingu reads the session files Claude Code already keeps, changes nothing and makes no network calls. It never prints prompts, code, file paths or project names. What it prints is counts and percentages, so it is safe to share. Add `--json` for every number, including dollar amounts.
+**It stays on your machine.** pingu reads the session files Claude Code already keeps, and for `--idle` on a Mac, the system's power log, where it uses only the times the Mac slept and woke. It changes nothing and makes no network calls. It never prints prompts, code, file paths or project names. What it prints is counts and percentages, so it is safe to share. Add `--json` for every number, including dollar amounts.
 
 ## What to do before you leave
 
@@ -101,7 +101,7 @@ We checked 123 real breaks. After 63% of them, a quarter of the old files or few
 It is small, and we would rather you knew how small.
 
 - The 28 and 123 breaks come from **one developer**, on a Mac, mostly in VS Code, and from few sessions. Resampling whole sessions gives rough ranges of 6% to 45% for the catch rate and 49% to 75% for the 63%. The true uncertainty is probably wider. Your rate may be very different. That is why there is a command.
-- pingu can see that a break was missed, not why. The session may have been closed, near a usage limit, or using changed settings. A bug that could skip it was fixed in version 2.1.332. Since then it caught 4 of 22. Our developer uses a larger auto-compact window than the default. The computer also has to stay awake, and ours was not fully awake for some of them. [We first said it was not](docs/results.md).
+- pingu can see that a break was missed, not why. On a Mac it can say whether the computer slept first, for about the last week. The session may have been closed, near a usage limit, or using changed settings. A bug that could skip it was fixed in version 2.1.332. Since then it caught 4 of 22. Our developer uses a larger auto-compact window than the default. The computer also has to stay awake, and ours was not fully awake for some of them. [We first said sleep was not the reason](docs/results.md).
 - We first published 7 of 38. Ten of those breaks were from before the feature reached VS Code, so that was unfair to Claude Code.
 - Claude Code deletes session files after 30 days without use, by default. So pingu mostly sees your last month, and nobody can rerun our exact count.
 - 25 finished runs in Study 1 and 24 in Study 2, all on Claude Sonnet 5.5, in sessions of about 105,000 to 110,000 tokens. Costs are medians at list price.

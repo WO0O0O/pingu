@@ -26,3 +26,4 @@ bypass-selection = true
 "analyzer/compaction_analyzer.py" = "pingu_app/analyzer/compaction_analyzer.py"
 "analyzer/idle_check.py" = "pingu_app/analyzer/idle_check.py"
 "analyzer/real_breaks.py" = "pingu_app/analyzer/real_breaks.py"
+"analyzer/sleep_check.py" = "pingu_app/analyzer/sleep_check.py"

@@ -16,6 +16,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cause_split as cs  # noqa: E402
 import compaction_analyzer as ca  # noqa: E402
+import sleep_check  # noqa: E402
 
 START = "2026-10-14"
 # The first version with idle compaction, from the Claude Code changelog. It reached VS Code and the desktop app later.
@@ -88,9 +89,19 @@ def summarise(rows, total_usd):
     return out
 
 
+def with_sleep(rows):
+    """Add `slept` to each break: True, False, or None when the Mac's power log does not say."""
+    rows = list(rows)
+    log = sleep_check.events() if rows else []
+    return [dict(r, slept=sleep_check.slept(log, r["left"])) for r in rows]
+
+
 def run(root):
     col = ca.collect(ca.iter_objs(root))
-    return summarise(list(pauses(col)), sum(ca.price_turn(t) or 0 for t in col["turns"].values()))
+    rows = with_sleep(pauses(col))
+    out = summarise(rows, sum(ca.price_turn(t) or 0 for t in col["turns"].values()))
+    out["sleep"] = sleep_check.tally(rows)
+    return out
 
 
 def main(argv=None):

@@ -8,6 +8,7 @@ Reads Claude Code session files and reports token and cost totals. Python standa
 | `compaction_analyzer.py` | How much cost does compaction cause? Also holds the price table and the file reader |
 | `idle_check.py` | Did Claude Code's idle compaction catch your long breaks? |
 | `real_breaks.py` | How many of the old files were needed again after each break? |
+| `sleep_check.py` | Did the Mac sleep before idle compaction could run? Used by `idle_check.py`. macOS only |
 | `study.py` | Every figure in [the study](../docs/study.md) that comes from real sessions, with ranges. `--until` sets a cut-off date |
 | `track.py` | Keeps a private log of your long breaks, because Claude Code deletes old session files. It is the only script here that writes by itself, and only to `analyzer/local-results/` |
 | `recount_expired.py` | Separate check of the pause finding |

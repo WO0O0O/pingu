@@ -83,6 +83,10 @@ def idle_summary(r):
            "  %d long break%s from big sessions" % (n, "" if n == 1 else "s"), ""]
     out += ["  %-28s %-*s %3d" % (label, BAR, ("░" if i == 0 else "▓") * round(BAR * v / n), v)
             for i, (label, v) in enumerate(rows)]
+    why = r.get("sleep", {}).get("missed", {})
+    if why.get("slept") or why.get("awake"):
+        out += ["    %-26s %-*s %3d" % (label, BAR, "", why[k]) for label, k in
+                (("Mac slept too soon", "slept"), ("Mac stayed awake", "awake"), ("Not known", "unknown")) if why[k]]
     return "\n".join(out + ["", "  It caught %d of %d. For the rest, run /compact or leave a handover note before you go." % (k["caught"], n), ""])
 
 

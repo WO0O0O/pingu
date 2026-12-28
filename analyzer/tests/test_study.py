@@ -5,12 +5,23 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import study  # noqa: E402
 import track  # noqa: E402
 from test_idle_check import cut, turn  # noqa: E402
+
+REAL_LOG = mock.patch("sleep_check.events", return_value=[])      # never read this computer's power log
+
+
+def setUpModule():
+    REAL_LOG.start()
+
+
+def tearDownModule():
+    REAL_LOG.stop()
 
 
 def objs(*items):
@@ -68,7 +79,7 @@ class TrackTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 track.main(["--root", d, "--log", str(log)])
             kept = kept[:1]
-            self.assertEqual(set(kept[0]), {"id", "day", "version", "result", "context_10k", "hours"})
+            self.assertEqual(set(kept[0]), {"id", "day", "version", "result", "context_10k", "hours", "slept"})
             self.assertIn("2026-11       1       0        0     0       1", track.table(kept))
 
 

@@ -86,7 +86,14 @@ After all 15 missed breaks, the next message loaded about 90% or more of the con
 - It did not go away with updates: December alone was 3 of 18.
 - **Corrected on 28 December 2026.** We wrote here that sleep does not explain the latest misses, because the Mac was awake 54 minutes into all 6 that we could check. That was wrong. It was not fully awake in 2 of the 6.
 
-**Sleep, checked again.** Idle compaction [needs the computer to stay awake](https://code.claude.com/docs/en/settings-reference#idlecompaction) until it runs. On 28 December the Mac's power log covered 14 long breaks that were not compacted by hand, most of them after the snapshot above. The Mac slept during the first hour of 7: none was caught. It stayed awake in the other 7: 2 were caught. So sleep goes with many of the misses, but not all of them. This is a few sessions on one computer, and we did not control when it slept.
+**Sleep, checked again.** Idle compaction [needs the computer to stay awake](https://code.claude.com/docs/en/settings-reference#idlecompaction) until it runs. `pingu --idle` now [checks this](idle-check-plan.md#did-the-mac-sleep) on a Mac. On 28 December the power log covered 18 long breaks that were not compacted by hand, most of them after the snapshot above:
+
+| In the 54 minutes after the last sign of work | Caught | Missed |
+|---|---|---|
+| The Mac slept | 0 | 7 |
+| It stayed awake | 5 | 6 |
+
+So sleep goes with about half of these misses, and something else is behind the rest. This is one computer and a few sessions, and we did not control when it slept.
 
 **What this does not show:** why they were missed. The session may have been closed or dropped by the app, or refused near a usage limit. This developer also uses a larger auto-compact window than the default, and we do not know if that matters. None of it is visible in the session files.
 

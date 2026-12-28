@@ -57,7 +57,7 @@ What it is not: a `/compact` summary (which stays in the same session), `CLAUDE.
 
 **Method.** Every break of over an hour from a session of 200,000 tokens or more, with no work still running and no script on either side. [Rules](idle-check-plan.md).
 
-**Result.** 7 of 28, or 25%. The 28 breaks come from only 7 sessions, so the range is wide: **6% to 45%** (95%, resampling whole sessions). With so few sessions, the true uncertainty is probably wider. A bug that could skip it was [fixed in 2.1.332](https://code.claude.com/docs/en/changelog). Since then it caught 4 of 22. All 15 missed breaks were followed by a reload of about 90% or more of the context. We cannot see why they were missed.
+**Result.** 7 of 28, or 25%. The 28 breaks come from only 7 sessions, so the range is wide: **6% to 45%** (95%, resampling whole sessions). With so few sessions, the true uncertainty is probably wider. A bug that could skip it was [fixed in 2.1.332](https://code.claude.com/docs/en/changelog). Since then it caught 4 of 22. All 15 missed breaks were followed by a reload of about 90% or more of the context. We cannot see why they were missed, though [sleep goes with some later ones](results.md#idle-check-does-claude-codes-own-fix-catch-your-breaks).
 
 ## 4. Did this developer need the old files?
 

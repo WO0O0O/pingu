@@ -73,7 +73,7 @@ The control got all 28 questions right. The stop rule did not apply, so the stud
 
 Added on 28 December 2026, after block 1 and part of block 2. The cache ran out during each block, so the later summaries cost about eight times more, and the budget ended in block 2. The total was $11.59, which is $0.59 over the hard stop. The unfinished block does not count. [Details](study-3.md#what-went-wrong).
 
-The kit now sends a small message to refresh the cache, stops if a summary was made with a cold cache, and does not start a call or a block that might not fit in the budget. A pilot and three blocks now have a hard stop of $13. We have tested these changes only against the stand-in for Claude. The decision numbers are the same.
+The kit now sends a small message to refresh the cache, stops if a summary was made with a cold cache, and does not start a call or a block that might not fit in the budget. A pilot and three blocks fit in $13 (our own total is higher: see [Going on](#going-on)). We have tested these changes only against the stand-in for Claude. The decision numbers are the same.
 
 ## Going on
 

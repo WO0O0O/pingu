@@ -4,7 +4,8 @@
 
 Session files unused for 30 days are deleted by default, and the history goes with them. This writes one
 line per break to analyzer/local-results/breaks.jsonl, which git ignores. A line holds the day, the Claude
-Code version, the result, the context size rounded to 10,000 tokens and the hours away. No names, paths or
+Code version, the result, the context size rounded to 10,000 tokens, the hours away
+and whether the Mac slept in the first 54 minutes, if known. No names, paths or
 text, and the session is a one-way code. Needs macOS or Linux. Same rules as docs/idle-check-plan.md. No network.
 """
 import argparse
@@ -24,13 +25,14 @@ LOG = pathlib.Path(__file__).resolve().parent / "local-results" / "breaks.jsonl"
 
 
 def rows(col):
-    for p in ic.pauses(col):
+    for p in ic.with_sleep(ic.pauses(col)):
         code = hashlib.sha256(("%s %d" % (p["session"], p["back"])).encode()).hexdigest()[:16]
         yield {"id": code, "day": p["day"], "version": p["version"], "result": p["result"],
-               "context_10k": round(p["context"] / 10000), "hours": round((p["back"] - p["left"]) / 3600, 1)}
+               "context_10k": round(p["context"] / 10000), "hours": round((p["back"] - p["left"]) / 3600, 1), "slept": p["slept"]}
 
 
 def add(new, log):
+    new = list(new)
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(str(log) + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -42,7 +44,11 @@ def add(new, log):
                 pass      # half-written line
         seen = {r["id"] for r in old}
         fresh = [r for r in new if r["id"] not in seen]
-        if fresh:
+        known = {r["id"]: r["slept"] for r in new if r.get("slept") is not None}      # the Mac forgets after about a week
+        filled = [r for r in old if r.get("slept") is None and r["id"] in known]
+        for r in filled:
+            r["slept"] = known[r["id"]]
+        if fresh or filled:
             tmp = log.with_suffix(".tmp")
             with tmp.open("w", encoding="utf-8") as fh:
                 fh.writelines(json.dumps(r, sort_keys=True) + "\n" for r in old + fresh)

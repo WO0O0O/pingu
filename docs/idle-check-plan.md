@@ -31,9 +31,21 @@ A review on the same day found two ways the first count was unfair to Claude Cod
 
 **A second correction, later the same day.** We had been counting from version 2.1.290 everywhere. The feature reached VS Code and the desktop app only in 2.1.314. Ten breaks were from before that, so they could not have been caught. The corrected count is **7 of 28**. The published 7 of 38 was unfair to Claude Code.
 
+## Did the Mac sleep?
+
+Added on 28 December 2026, after we had seen a rough count, so this is not blind either. `pingu --idle` now reads the Mac's own power log, on macOS only.
+
+- **Slept:** the Mac was not fully awake at some moment in the 54 minutes after the last sign of work. That includes "dark wake", when it does small jobs with the screen off.
+- **Stayed awake:** it was fully awake for all 54.
+- **Unknown:** the break started before the log does. macOS keeps about a week.
+
+If the Mac was shut down or crashed while awake, it still counts as awake, because we read only sleep and wake.
+
+It shows whether the Mac slept, not that sleep was the cause. A rough check the same day used the first 60 minutes instead of 54.
+
 ## Limits known in advance
 
-- It cannot see why a pause was missed. A sleeping computer, a closed session and being near a usage limit all look the same here.
+- It cannot see why a pause was missed. A closed session and being near a usage limit look the same here. Sleep can be checked only on a Mac, and only for about the last week.
 - Claude Code deletes session files after 30 days without use, by default. So this mostly sees the last month, plus older breaks in sessions you still use.
 - If Claude was waiting for your answer or permission, your reply can look like a tool result. That break is left out.
 - Pauses that never ended (you did not come back) are not counted.
