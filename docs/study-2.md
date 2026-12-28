@@ -57,7 +57,7 @@ So for these 112 facts, the instruction after `/compact` had nothing to improve.
 
 ## What to do
 
-1. **Before a long break, run `/compact`.** The exception: if you will need nearly all the old files again, just resume (Study 1). `/compact` was the cheapest here, it is one command, and it dropped nothing we judged. Adding an instruction made little difference: *"Include every rule and fact needed to carry on this work. Keep it short."*
+1. **Before a long break, run `/compact`.** The exception: if you will need nearly all the old files again, just resume (Study 1). `/compact` was the cheapest here, it is one command, and it dropped nothing we judged. At this size, adding an instruction made little difference. In bigger sessions, the instruction we used here may do harm, so type nothing instead: see [Study 3](study-3.md), which is unfinished.
 2. **A handover note is fine too.** It costs slightly more. It suits a new piece of work, someone else picking it up, or a record you can read and correct.
 3. **Need exact values from files afterwards?** Let Claude open the files again, or keep the session warm if you will be back within a few hours.
 4. **Whatever you choose, choose before you go.** Preparing costs a third of coming back cold.
@@ -88,4 +88,4 @@ python3 bench/leave_bench.py --report                         # score the saved 
 
 ## What next
 
-A bigger session of about 300,000 tokens, with three times as much to remember, and four different messages after `/compact`: [the plan](study-3-plan.md). Long work after the break, and more than one compaction, come later.
+A bigger session of about 300,000 tokens, with three times as much to remember, and four different messages after `/compact`: [Study 3, unfinished](study-3.md). Long work after the break, and more than one compaction, come later.

@@ -2,7 +2,7 @@
 
 This is the full record, run by run. For the short version with charts and ranges, read [the study](study.md).
 
-**Newest first:** [Study 2](study-2.md) compared six ways to handle a break. Every way of preparing cost about a third of resuming, `/compact` was cheapest, and nothing we judged was lost. The tests below came earlier.
+**Newest first:** [Study 3](study-3.md) is unfinished. It suggests that `/compact` can lose things at 300,000 tokens. [Study 2](study-2.md) compared six ways to handle a break. Every way of preparing cost about a third of resuming, `/compact` was cheapest, and nothing we judged was lost. The tests below came earlier.
 
 ## Pause test: what is the cheapest way to come back?
 
@@ -84,7 +84,9 @@ After all 15 missed breaks, the next message loaded about 90% or more of the con
 - Claude Code shows a notice when it uses a summary written while you were away. Counting those notices, with separate code, gives the same 7 breaks.
 - It does not rest on one session. The two busiest had 3 of 12 and 1 of 6 caught.
 - It did not go away with updates: December alone was 3 of 18.
-- Sleep does not explain the latest ones. The Mac's power log goes back to 17 December. In all 6 missed breaks since then, the computer was awake 54 minutes in.
+- **Corrected on 28 December 2026.** We wrote here that sleep does not explain the latest misses, because the Mac was awake 54 minutes into all 6 that we could check. That was wrong. It was not fully awake in 2 of the 6.
+
+**Sleep, checked again.** Idle compaction [needs the computer to stay awake](https://code.claude.com/docs/en/settings-reference#idlecompaction) until it runs. On 28 December the Mac's power log covered 14 long breaks that were not compacted by hand, most of them after the snapshot above. The Mac slept during the first hour of 7: none was caught. It stayed awake in the other 7: 2 were caught. So sleep goes with many of the misses, but not all of them. This is a few sessions on one computer, and we did not control when it slept.
 
 **What this does not show:** why they were missed. The session may have been closed or dropped by the app, or refused near a usage limit. This developer also uses a larger auto-compact window than the default, and we do not know if that matters. None of it is visible in the session files.
 

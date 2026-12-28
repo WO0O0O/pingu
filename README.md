@@ -68,9 +68,11 @@ Write HANDOVER.md for a colleague who has not seen this conversation.
 Include every rule and fact needed to carry on this work. Keep it short.
 ```
 
-Then, in the new session: `Read HANDOVER.md first.`
+Then, in the new session: `Read HANDOVER.md first.` We tested notes at about 105,000 tokens, not in bigger sessions.
 
 [Study 2 in full](docs/study-2.md).
+
+**In much bigger sessions, `/compact` can lose things.** We started a third study at 300,000 tokens. It is unfinished, so take this as a hint: three sessions, one of them a pilot, pooled afterwards. Plain `/compact` kept every warning that Claude had only read in files in 5 of 8 summaries. With our short instruction from Study 2, it was 0 of 9, so type nothing, or name the next job. When we named the next job, everything about that job survived in 9 of 9, and much of the rest did not. [What we saw](docs/study-3.md).
 
 <details>
 <summary><b>Didn't you say a note was cheapest?</b></summary>
@@ -99,7 +101,7 @@ We checked 123 real breaks. After 63% of them, a quarter of the old files or few
 It is small, and we would rather you knew how small.
 
 - The 28 and 123 breaks come from **one developer**, on a Mac, mostly in VS Code, and from few sessions. Resampling whole sessions gives rough ranges of 6% to 45% for the catch rate and 49% to 75% for the 63%. The true uncertainty is probably wider. Your rate may be very different. That is why there is a command.
-- pingu can see that a break was missed, not why. The session may have been closed, near a usage limit, or using changed settings. A bug that could skip it was fixed in version 2.1.332. Since then it caught 4 of 22. Our developer uses a larger auto-compact window than the default. In the 6 misses where we could check, the computer was awake.
+- pingu can see that a break was missed, not why. The session may have been closed, near a usage limit, or using changed settings. A bug that could skip it was fixed in version 2.1.332. Since then it caught 4 of 22. Our developer uses a larger auto-compact window than the default. The computer also has to stay awake, and ours was not fully awake for some of them. [We first said it was not](docs/results.md).
 - We first published 7 of 38. Ten of those breaks were from before the feature reached VS Code, so that was unfair to Claude Code.
 - Claude Code deletes session files after 30 days without use, by default. So pingu mostly sees your last month, and nobody can rerun our exact count.
 - 25 finished runs in Study 1 and 24 in Study 2, all on Claude Sonnet 5.5, in sessions of about 105,000 to 110,000 tokens. Costs are medians at list price.
@@ -125,8 +127,8 @@ The same developer's usage, up to 24 December 2026, from plain `pingu`. "After a
 |---|---|
 | `pingu.py` | The three commands above |
 | [`analyzer/`](analyzer/) | The code behind it, and separate scripts that check it |
-| [`bench/`](bench/) | The break tests. They make real Claude calls, only when you add `--approved`, and send only their own made-up files. About $5 to $9 each at list price |
-| [`docs/`](docs/) | [Study 1](docs/study.md), [Study 2](docs/study-2.md), every result, and the plan for each test |
+| [`bench/`](bench/) | The break tests. They make real Claude calls, only when you add `--approved`, and send only their own made-up files. About $6 to $13 each at list price |
+| [`docs/`](docs/) | [Study 1](docs/study.md), [Study 2](docs/study-2.md), [Study 3 so far](docs/study-3.md), every result, and the plan for each test |
 
 ## Other tools
 
