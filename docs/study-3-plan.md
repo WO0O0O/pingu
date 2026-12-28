@@ -75,6 +75,10 @@ Added on 28 December 2026, after block 1 and part of block 2. The cache ran out 
 
 The kit now sends a small message to refresh the cache, stops if a summary was made with a cold cache, and does not start a call or a block that might not fit in the budget. A pilot and three blocks now have a hard stop of $13. We have tested these changes only against the stand-in for Claude. The decision numbers are the same.
 
+## Going on
+
+Written before the next call was made. We had seen the pilot, block 1 and part of block 2. The developer approved up to $7 more, for blocks 2 and 3, so our total may reach $18.59. Block 2 is run again from the start, as the kit does with any unfinished block, and its first, partial data do not count. The messages, the facts, the order and the decision numbers are the same. If a summary is made with a cold cache, the run stops.
+
 ## Limits known in advance
 
 - An exact value in the summary does not prove that the summary ties it to the right module. The questions are the check on that.

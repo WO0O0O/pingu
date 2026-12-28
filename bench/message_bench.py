@@ -36,7 +36,7 @@ KEPT, GAP = 0.95, 0.10       # fixed before data: "nothing much lost", and a dif
 CONTROL_MIN = 0.80           # the uncompacted session must get this share of the questions right
 SIZE_MIN = 250000            # tokens the session must reach
 # A warm block costs about 2.85. room() needs about 0.85 spare before every call, so a block must start with more.
-HARD_STOP, BLOCK_USD = 13.0, 4.0     # for Sonnet 5.5; other models are scaled by price
+HARD_STOP, BLOCK_USD = 18.59, 4.0     # for Sonnet 5.5; other models are scaled by price
 REFRESH_S = 200             # the cache lasts 300 seconds, and summary requests did not seem to keep it alive
 MESSAGES = {
     "plain": "/compact",
